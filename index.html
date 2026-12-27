@@ -723,6 +723,56 @@ main#app > .st-group:first-child {
     transition: color 0.18s ease, box-shadow 0.18s ease;
 }
 
+.nd-auth {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 18px;
+    border: 1px solid var(--nd-line);
+    border-radius: 999px;
+    background: var(--nd-surface);
+    color: var(--nd-accent-ink);
+    font-size: 14.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.nd-auth:hover {
+    border-color: var(--nd-accent);
+    box-shadow: 0 6px 16px rgba(36, 31, 29, 0.08);
+}
+
+.nd-auth:active {
+    transform: scale(0.98);
+}
+
+.nd-top {
+    align-items: center;
+}
+
+.nd-nav {
+    flex: 1 1 auto;
+}
+
+@media (max-width: 430px) {
+    .nd-top {
+        gap: 10px;
+    }
+
+    .nd-nav {
+        order: 3;
+        flex: 1 0 100%;
+        justify-content: space-between;
+        gap: 2px 6px;
+    }
+
+    .nd-nav a {
+        min-height: 44px;
+    }
+}
+
 .nd-nav a:hover {
     color: var(--nd-accent-ink);
 }
@@ -1000,13 +1050,13 @@ main#app > .st-group:first-child {
 <div class="st-shell">
     <div class="nd-top">
         <div class="nd-brand">صناعة مصرية</div>
+        <a href="#/login" id="navAuth" class="nd-auth">دخول</a>
         <nav class="nd-nav" aria-label="صفحات الموقع">
             <a href="#/">الرئيسية</a>
             <a href="#/projects">المشاريع</a>
             <a href="#/how">إزاي بتشتغل</a>
             <a href="#/register-project">سجّل مشروعك</a>
             <a href="#/projects">ساهم</a>
-            <a href="#/login" id="navAuth">دخول</a>
         </nav>
     </div>
     <main id="app"></main>

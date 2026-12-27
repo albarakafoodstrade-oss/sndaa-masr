@@ -972,7 +972,6 @@ main#app > .st-group:first-child {
     .nd-nav {
         flex-wrap: nowrap;
         gap: 2px 8px;
-        font-size: 12.5px;
     }
     .nd-nav a {
         min-height: 40px;
@@ -2053,6 +2052,19 @@ main#app > .st-group:first-child {
             if (el.getBoundingClientRect().top < fold - 40) { el.classList.add('is-in'); continue; }
             el.classList.add('reveal');
             io.observe(el);
+        }
+        if (!motion.watching) {
+            motion.watching = true;
+            var sweep = function () {
+                var left = document.querySelectorAll('#app .reveal:not(.is-in)');
+                var h = window.innerHeight || 800;
+                for (var i = 0; i < left.length; i++) {
+                    if (left[i].getBoundingClientRect().top < h - 40) left[i].classList.add('is-in');
+                }
+            };
+            window.addEventListener('scroll', sweep, { passive: true });
+            setTimeout(sweep, 1800);
+            setTimeout(sweep, 4000);
         }
     }
 

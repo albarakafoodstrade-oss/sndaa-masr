@@ -1759,7 +1759,7 @@ main#app > .st-group:first-child {
             render();
             return;
         }
-        var t = ev.target.closest ? ev.target.closest('[data-units],[data-join],[data-submit]') : null;
+        var t = ev.target.closest ? ev.target.closest('[data-units],[data-join],[data-submit],[data-auth]') : null;
         if (!t) return;
         if (t.hasAttribute('data-units')) {
             state.unitsBy[state.pid] = t.getAttribute('data-units');

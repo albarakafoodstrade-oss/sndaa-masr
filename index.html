@@ -1105,7 +1105,7 @@ main#app > .st-group:first-child {
     </div>
     <main id="app"></main>
 </div>
-<script>window.__DATA__ = {"projects": [{"id": "sufra-damietta", "name": "طقم سفرة من خشب الزان", "owner": "ورشة عبد الرحمن للنجارة", "city": "دمياط", "sector": "الأثاث والخشب", "capital": 450000, "raised": 312500, "daysLeft": 18, "collectDays": 45, "firstUnitDays": 60, "allUnitsDays": 120, "unitPrice": 4500, "units": 100, "unitsTaken": 69, "details": "طقم سفرة من خشب الزان الطبيعي، 6 كراسي، دهان مطفي مقاوم للرطوبة، والتفصيل على المقاس اللي تختاره. الورشة شغالة في دمياط من سنة 1998، وبتبيع في معارض القاهرة والإسكندرية."}, {"id": "torshi", "name": "طرشي ومخللات بيتي بأوزان ثابتة", "owner": "مطبخ أم هدى", "city": "الإسكندرية", "sector": "الأغذية والمحفوظات", "capital": 180000, "raised": 96400, "daysLeft": 11, "collectDays": 30, "firstUnitDays": 30, "allUnitsDays": 75, "unitPrice": 350, "units": 514, "unitsTaken": 275, "details": "6 أنواع مخلل بكميات محددة، من غير مواد حافظة، في برطمان 900 جرام. المطبخ مسجّل في الشؤون الصحية، وبيشتري الخضار من مزارع في البحيرة بكميات متعاقد عليها."}, {"id": "saggada-akhmeem", "name": "سجاد يدوي من أخميم", "owner": "جمعية نساجي أخميم", "city": "سوهاج", "sector": "النسيج والسجاد", "capital": 300000, "raised": 141000, "daysLeft": 26, "collectDays": 40, "firstUnitDays": 45, "allUnitsDays": 110, "unitPrice": 2500, "units": 120, "unitsTaken": 56, "details": "سجادة صوف بقياس 2 في 3 متر، صبغة طبيعية، وعقدة يدوية. الجمعية بتشغّل 40 ست من القرية، والسجادة الواحدة بتاخد 3 أسابيع شغل."}, {"id": "shanta-geld", "name": "شنط جلد طبيعي من الجمالية", "owner": "ورشة القاهرة للجلود", "city": "القاهرة", "sector": "الجلود والأحذية", "capital": 620000, "raised": 505000, "daysLeft": 6, "collectDays": 35, "firstUnitDays": 40, "allUnitsDays": 90, "unitPrice": 1800, "units": 345, "unitsTaken": 281, "details": "شنطة جلد بقري مدبوغ نباتي، جيوب داخلية مبطنة، وسحاب معدني. الورشة بتورّد لمحلات في وسط البلد من سنة 2014، وبتشتغل على مقاس واحد كبير."}], "sectors": ["الأثاث والخشب", "النسيج والسجاد", "الأغذية والمحفوظات", "الجلود والأحذية", "الملابس والموضة", "الحرف اليدوية", "الأدوات المنزلية", "مستحضرات التجميل والعناية", "الصناعات المعدنية", "مواد البناء", "التعبئة والتغليف", "الإلكترونيات", "مستلزمات الأطفال", "الزراعة والمنتجات الزراعية", "الرياضة واللياقة"], "governorates": ["القاهرة", "الجيزة", "الإسكندرية", "دمياط", "الدقهلية", "الشرقية", "القليوبية", "كفر الشيخ", "الغربية", "المنوفية", "البحيرة", "الإسماعيلية", "بورسعيد", "السويس", "شمال سيناء", "جنوب سيناء", "الفيوم", "بني سويف", "المنيا", "أسيوط", "سوهاج", "قنا", "الأقصر", "أسوان", "البحر الأحمر", "الوادي الجديد", "مطروح"]};</script>
+<script>window.__DATA__ = {"projects": [], "sectors": ["الأثاث والخشب", "النسيج والسجاد", "الأغذية والمحفوظات", "الجلود والأحذية", "الملابس والموضة", "الحرف اليدوية", "الأدوات المنزلية", "مستحضرات التجميل والعناية", "الصناعات المعدنية", "مواد البناء", "التعبئة والتغليف", "الإلكترونيات", "مستلزمات الأطفال", "الزراعة والمنتجات الزراعية", "الرياضة واللياقة"], "governorates": ["القاهرة", "الجيزة", "الإسكندرية", "دمياط", "الدقهلية", "الشرقية", "القليوبية", "كفر الشيخ", "الغربية", "المنوفية", "البحيرة", "الإسماعيلية", "بورسعيد", "السويس", "شمال سيناء", "جنوب سيناء", "الفيوم", "بني سويف", "المنيا", "أسيوط", "سوهاج", "قنا", "الأقصر", "أسوان", "البحر الأحمر", "الوادي الجديد", "مطروح"]};</script>
 <script>(function () {
     var D = window.__DATA__;
     var money = function (n) { return n.toLocaleString('en-US') + ' جنيه'; };
@@ -1239,15 +1239,22 @@ main#app > .st-group:first-child {
                 ]) +
                 '<p class="st-p">لو المشروع فشل، الفلوس بترجع كاملة. ولو المنتج اتأخر أو طلع مش زي الوصف، المساهم بياخد تعويض مالي.</p>' +
                 '<a class="st-link-underline" href="#/how">التفاصيل الكاملة</a>') +
-            group('أمثلة على المنصة', 'مشاريع مفتوحة دلوقتي',
-                '<div class="nd-cards">' + D.projects.slice(0, 2).map(card).join('') + '</div>' +
-                '<p style="margin-top:14px"><a class="st-link-underline" href="#/projects">كل المشاريع</a></p>');
+            (D.projects.length
+                ? group('مشاريع مفتوحة', 'مشاريع مفتوحة دلوقتي',
+                    '<div class="nd-cards">' + D.projects.slice(0, 2).map(card).join('') + '</div>' +
+                    '<p style="margin-top:14px"><a class="st-link-underline" href="#/projects">كل المشاريع</a></p>')
+                : group('المشاريع', 'مفيش مشاريع منشورة دلوقتي',
+                    '<p class="st-p">المنصة لسه بتستقبل أول المشاريع. أول ما ينشر مشروع، هتلاقيه هنا.</p>' +
+                    '<p><a class="st-link-underline" href="#/register-project">سجّل مشروعك</a></p>'));
     }
 
     function projects() {
-        return header('المشاريع', num(D.projects.length) + ' مشاريع مفتوحة',
+        var list = D.projects.length
+            ? '<div class="nd-cards">' + D.projects.map(card).join('') + '</div>'
+            : '<p class="st-p">مفيش مشاريع منشورة دلوقتي. أول ما ينشر مشروع جديد هيظهر هنا.</p>';
+        return header('المشاريع', D.projects.length ? num(D.projects.length) + ' مشاريع مفتوحة' : 'مفيش مشاريع منشورة دلوقتي',
             'كل مشروع بيجمع مبلغ محدد في مدة محددة، والمساهم بياخد وحدات من المنتج.') +
-            '<div class="nd-cards">' + D.projects.map(card).join('') + '</div>' +
+            list +
             '<div class="nd-actions" style="margin-top:24px">' +
             ((window.__AUTH__ && window.__AUTH__.session)
                 ? '<a class="nd-btn nd-btn-primary" href="#/register-project">سجّل مشروعك</a>'
@@ -1612,8 +1619,7 @@ main#app > .st-group:first-child {
         return fetch(SB.url + '/rest/v1/projects?select=*&status=eq.published&order=created_at.desc', { headers: sbHeaders() })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (rows) {
-                if (!rows || !rows.length) return;
-                D.projects = rows.map(mapRow);
+                D.projects = (rows || []).map(mapRow);
                 render();
             })
             .catch(function () {});

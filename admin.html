@@ -490,7 +490,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
         '<button class="ad-btn ad-btn-sm" data-edit="' + p.id + '">تعديل</button>' +
         '<button class="ad-btn ad-btn-sm" data-toggle="' + p.id + '">' + (p.status === 'published' ? 'إلغاء النشر' : 'نشر') + '</button>' +
         '<a class="ad-btn ad-btn-sm" href="https://albarakafoodstrade-oss.github.io/sndaa-masr/#/projects/' + p.id + '" target="_blank" rel="noopener">شوفه على الموقع</a>' +
-        '<button class="ad-btn ad-btn-sm ad-btn-danger" data-del="' + p.id + '">حذف</button>' +
+        '<button class="ad-btn ad-btn-sm ad-btn-danger" data-del="' + p.id + '">احذف</button>' +
         '</div></li>';
     }).join('') + '</ul>';
     Array.prototype.forEach.call(el.querySelectorAll('[data-edit]'), function (b) {
@@ -667,10 +667,39 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
       .catch(function (e) { alert('مش اتعمل: ' + e.message); });
   }
 
+  function contributionsOf(id) {
+    return contributions.filter(function (c) {
+      return c.project_id === id && c.status !== 'cancelled';
+    }).length;
+  }
+
+  function projectPhotoPath(url) {
+    var marker = '/storage/v1/object/public/project-photos/';
+    var i = String(url || '').indexOf(marker);
+    return i >= 0 ? decodeURIComponent(String(url).slice(i + marker.length)) : '';
+  }
+
   function removeProject(id) {
-    if (!confirm('تحذف المشروع نهائي؟')) return;
+    var p = projects.filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    var n = contributionsOf(id);
+    if (n > 0) {
+      var hide = confirm('المشروع ده عليه ' + num(n) + ' مساهمة، ومينفعش يتحذف عشان سجل المساهمين ميتلغيش.\n\nتحب أخفيه بدل الحذف؟ هيرجع مسودة ويختفي من الموقع، والمساهمات تفضل زي ما هي.');
+      if (!hide) return;
+      api('/rest/v1/projects?id=eq.' + id, { method: 'PATCH', body: { status: 'draft', updated_at: new Date().toISOString() }, headers: { 'Prefer': 'return=minimal' } })
+        .then(function () { alert('اتخفي. المشروع بقى مسودة ومش ظاهر على الموقع.'); if (editing === id) resetForm(); return loadProjects(); })
+        .catch(function (e) { alert('مش اتعمل: ' + e.message); });
+      return;
+    }
+    if (!confirm('متأكد؟ الحذف مبيرجعش')) return;
+    var photo = projectPhotoPath(p.image_url);
     api('/rest/v1/projects?id=eq.' + id, { method: 'DELETE', headers: { 'Prefer': 'return=minimal' } })
       .then(function () { if (editing === id) resetForm(); return loadProjects(); })
+      .then(function () {
+        if (!photo) return null;
+        return api('/storage/v1/object/project-photos/' + encodeURI(photo).replace(/%2F/g, '/'), { method: 'DELETE' })
+          .catch(function () { return null; });
+      })
       .catch(function (e) { alert('مش اتحذف: ' + e.message); });
   }
 

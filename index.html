@@ -1574,6 +1574,7 @@ main#app > .st-group:first-child {
                 field('a-pass', 'كلمة السر الجديدة', '8 حروف على الأقل.', '',
                     '<input id="a-pass" type="password" autocomplete="new-password">') +
                 '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-auth="reset">احفظ وادخل</button>' +
+                '<div class="nd-hint" style="margin-top:12px">لو ده حساب الإدارة، <a class="st-link-underline" href="#" data-adminreset="1">كمّل من صفحة الإدارة</a>.</div>' +
                 '<div id="a-msg"></div>' +
                 '</div>';
         }
@@ -1607,7 +1608,9 @@ main#app > .st-group:first-child {
             if (!r.ok) {
                 return r.text().then(function (t) {
                     var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
-                    throw new Error((j && (j.msg || j.message || j.error_description)) || ('HTTP ' + r.status));
+                    var e = new Error((j && (j.msg || j.message || j.error_description)) || ('HTTP ' + r.status));
+                    e.status = r.status;
+                    throw e;
                 });
             }
             return true;
@@ -1649,7 +1652,14 @@ main#app > .st-group:first-child {
         if (which === 'send') {
             sendReset(email.trim()).then(function () {
                 if (msg) msg.innerHTML = '<div class="nd-done" role="status"><div class="nd-done-title">بعتنالك لينك على إيميلك</div><p>افتح اللينك من الإيميل وحدّد كلمة سر جديدة. اللينك صالح لمدة ساعة.</p></div>';
-            }).catch(fail);
+            }).catch(function (e) {
+                var busy = e.status === 429 || /rate|limit|too many/i.test(String(e.message || ''));
+                if (msg) {
+                    msg.innerHTML = '<div class="nd-error" role="alert">' +
+                        (busy ? 'الإرسال مشغول دلوقتي. جرّب تاني بعد شوية.' : 'اللينك مابعتش: ' + esc(e.message || 'مشكلة.')) +
+                        '</div>';
+                }
+            });
             return;
         }
         if (which === 'reset') {
@@ -1818,6 +1828,13 @@ main#app > .st-group:first-child {
     });
 
     document.addEventListener('click', function (ev) {
+        var adminReset = ev.target.closest ? ev.target.closest('[data-adminreset]') : null;
+        if (adminReset) {
+            ev.preventDefault();
+            var keep = location.hash.replace(/^#/, '');
+            location.replace('/sndaa-masr/admin.html#' + keep);
+            return;
+        }
         var mode = ev.target.closest ? ev.target.closest('[data-authmode]') : null;
         if (mode) {
             state.authMode = mode.getAttribute('data-authmode');

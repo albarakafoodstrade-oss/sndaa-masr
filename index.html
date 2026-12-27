@@ -919,13 +919,19 @@ main#app > .st-group:first-child {
         return !!(el.closest && el.closest('.nd-form'));
     }
 
+    /* Scroll only as far as needed to sit the element in the middle of what the keyboard leaves visible. */
+    function centreInVisibleBand(el) {
+        var band = visibleBand();
+        var r = el.getBoundingClientRect();
+        if (r.top >= band.top + 12 && r.bottom <= band.bottom - 12) return false;
+        window.scrollBy(0, r.top - (band.top + (band.bottom - band.top - r.height) / 2));
+        return true;
+    }
+
     function keepFocusedInView() {
         var el = document.activeElement;
         if (!isEditable(el)) return;
-        var band = visibleBand();
-        var r = el.getBoundingClientRect();
-        if (r.top >= band.top + 12 && r.bottom <= band.bottom - 12) return;
-        el.scrollIntoView({ block: 'center', inline: 'nearest' });
+        centreInVisibleBand(el);
     }
 
     function focusFirstInvalid(k) {
@@ -935,7 +941,7 @@ main#app > .st-group:first-child {
         var el = document.querySelector('.nd-form [data-field="' + keys[0] + '"]');
         if (!el) return;
         try { el.focus({ preventScroll: true }); } catch (err) { el.focus(); }
-        el.scrollIntoView({ block: 'center', inline: 'nearest' });
+        centreInVisibleBand(el);
     }
 
     function revealDone() {

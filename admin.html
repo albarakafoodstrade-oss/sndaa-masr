@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light">
+<title>إدارة صناعة مصر</title>
+<style>
+:root{
+  --ds-page:#f8f4ee;--nd-surface:#fffdfa;--nd-accent:#1f5b4e;--nd-accent-ink:#16443a;
+  --nd-accent-soft:#e7efeb;--nd-line:#e4dad0;--nd-ink:#241f1d;--nd-ink2:#6b615a;--nd-error:#a5251b;
+  --ds-font-text:-apple-system,'Noto Sans Arabic','Helvetica Neue',Arial,sans-serif;
+  --ds-font-display:'Noto Kufi Arabic',Georgia,serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--ds-page);color:var(--nd-ink)}
+body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:rtl;-webkit-text-size-adjust:100%}
+.ad-shell{max-width:1040px;margin:0 auto;padding:20px 16px 60px}
+@media(min-width:768px){.ad-shell{padding:32px 36px 72px}}
+.ad-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--nd-line)}
+.ad-brand{font-family:var(--ds-font-display);font-size:20px;font-weight:600}
+.ad-tabs{display:flex;gap:6px;margin-top:18px;flex-wrap:wrap}
+.ad-tab{border:1px solid var(--nd-line);background:var(--nd-surface);color:var(--nd-ink);border-radius:10px;padding:10px 16px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
+.ad-tab[aria-selected="true"]{background:var(--nd-accent);border-color:var(--nd-accent);color:#fdfbf7}
+.ad-badge{display:inline-block;min-width:20px;padding:0 6px;margin-inline-start:6px;border-radius:999px;background:#a5251b;color:#fff;font-size:12px;line-height:20px;text-align:center}
+.ad-card{margin-top:18px;padding:18px;border:1px solid var(--nd-line);border-radius:16px;background:var(--nd-surface)}
+.ad-h2{font-family:var(--ds-font-display);font-size:20px;font-weight:600;margin:0 0 14px}
+.ad-field{margin-bottom:14px}
+.ad-label{display:block;margin-bottom:6px;font-size:13.5px;font-weight:600}
+.ad-form input,.ad-form select,.ad-form textarea,.ad-card input,.ad-card select,.ad-card textarea{width:100%;min-height:46px;padding:11px 13px;border:1px solid #dbcfc2;border-radius:10px;background:#fff;color:var(--nd-ink);font-family:inherit;font-size:15px;line-height:24px}
+.ad-form textarea,.ad-card textarea{min-height:96px;resize:vertical}
+.ad-form input:focus,.ad-form select:focus,.ad-form textarea:focus{outline:2px solid var(--nd-accent);outline-offset:1px;border-color:var(--nd-accent)}
+.ad-grid2{display:grid;gap:0 14px}
+@media(min-width:620px){.ad-grid2{grid-template-columns:1fr 1fr}}
+.ad-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 18px;border:1px solid var(--nd-line);border-radius:11px;background:var(--nd-surface);color:var(--nd-ink);font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;text-decoration:none}
+.ad-btn-primary{background:var(--nd-accent);border-color:var(--nd-accent);color:#fdfbf7}
+.ad-btn-danger{color:var(--nd-error);border-color:#e8cfcb}
+.ad-btn-sm{min-height:38px;padding:7px 12px;font-size:13.5px}
+.ad-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ad-hint{font-size:12.5px;line-height:20px;color:var(--nd-ink2);margin-top:6px}
+.ad-error{margin-top:10px;padding:10px 14px;border-radius:10px;background:#fbeceb;color:var(--nd-error);font-size:13.5px;line-height:22px}
+.ad-ok{margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--nd-accent-soft);color:#1e3b33;font-size:13.5px;line-height:22px}
+.ad-list{margin:0;padding:0;list-style:none}
+.ad-item{padding:14px 0;border-bottom:1px solid var(--nd-line)}
+.ad-item:last-child{border-bottom:0}
+.ad-item-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ad-item-title{font-family:var(--ds-font-display);font-size:17px;font-weight:600}
+.ad-chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:20px;background:var(--nd-accent-soft);color:var(--nd-accent-ink)}
+.ad-chip-draft{background:#f1eae1;color:#6b615a}
+.ad-chip-new{background:#fdecea;color:#a5251b}
+.ad-chip-rejected{background:#eee;color:#6b615a}
+.ad-meta{font-size:13px;color:var(--nd-ink2);line-height:22px}
+.ad-photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ad-photos a{display:block}
+.ad-photos img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--nd-line);background:#fff}
+.ad-hidden{display:none}
+.ad-preview{margin-top:14px;padding:16px;border:1px dashed #cdbfb1;border-radius:14px;background:#fbf7f1}
+.ad-preview .pv-name{font-family:var(--ds-font-display);font-size:18px;font-weight:600;line-height:28px}
+.ad-preview .pv-owner{font-size:13px;color:var(--nd-ink2);margin-bottom:10px}
+.ad-preview .pv-bar{height:8px;border-radius:999px;background:#ece3d9;overflow:hidden;margin:10px 0 6px}
+.ad-preview .pv-bar span{display:block;height:100%;background:var(--nd-accent)}
+.ad-preview .pv-money{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600}
+.ad-preview .pv-foot{font-size:12.5px;color:var(--nd-ink2);margin-top:6px;line-height:20px}
+.ad-preview img.pv-img{width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="ad-shell">
+  <div class="ad-top">
+    <div class="ad-brand">إدارة صناعة مصر</div>
+    <div class="ad-row" id="topActions"></div>
+  </div>
+
+  <div id="signin">
+    <div class="ad-card" style="max-width:440px;margin-top:28px">
+      <h1 class="ad-h2">دخول الإدارة</h1>
+      <form class="ad-form" id="signinForm" autocomplete="on">
+        <div class="ad-field">
+          <label class="ad-label" for="si-email">الإيميل</label>
+          <input id="si-email" type="email" inputmode="email" autocomplete="username" required>
+        </div>
+        <div class="ad-field">
+          <label class="ad-label" for="si-pass">كلمة السر</label>
+          <input id="si-pass" type="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="ad-btn ad-btn-primary" style="width:100%">دخول</button>
+        <div id="signinMsg"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="app" class="ad-hidden">
+    <div class="ad-tabs" role="tablist">
+      <button class="ad-tab" id="tabProjects" role="tab" aria-selected="true">المشاريع</button>
+      <button class="ad-tab" id="tabSubs" role="tab" aria-selected="false">الطلبات الواردة<span class="ad-badge ad-hidden" id="subBadge">0</span></button>
+    </div>
+
+    <section id="paneProjects">
+      <div class="ad-card">
+        <h2 class="ad-h2" id="formTitle">مشروع جديد</h2>
+        <form class="ad-form" id="projectForm">
+          <input type="hidden" id="p-id">
+          <div class="ad-field">
+            <label class="ad-label" for="p-name">اسم المشروع</label>
+            <input id="p-name" type="text" required>
+          </div>
+          <div class="ad-grid2">
+            <div class="ad-field">
+              <label class="ad-label" for="p-owner">صاحب المشروع</label>
+              <input id="p-owner" type="text">
+            </div>
+            <div class="ad-field">
+              <label class="ad-label" for="p-gov">المحافظة</label>
+              <select id="p-gov" required></select>
+            </div>
+            <div class="ad-field">
+              <label class="ad-label" for="p-sector">القطاع</label>
+              <select id="p-sector" required></select>
+            </div>
+            <div class="ad-field">
+              <label class="ad-label" for="p-amount">المبلغ المطلوب (جنيه)</label>
+              <input id="p-amount" type="number" inputmode="numeric" min="50000" max="5000000" required>
+            </div>
+            <div class="ad-field">
+              <label class="ad-label" for="p-unit">سعر الوحدة (جنيه)</label>
+              <input id="p-unit" type="number" inputmode="numeric" min="1" required>
+            </div>
+            <div class="ad-field">
+              <label class="ad-label" for="p-units">وحدات مباعة</label>
+              <input id="p-units" type="number" inputmode="numeric" min="0" value="0">
+            </div>
+            <div class="ad-field">
+              <label class="ad-label" for="p-collect">مدة التجميع (يوم)</label>
+              <input id="p-collect" type="number" inputmode="numeric" min="15" max="90" required>
+            </div>
+            <div class="ad-field">
+              <label class="ad-label" for="p-first">تسليم أول وحدة (يوم)</label>
+              <input id="p-first" type="number" inputmode="numeric" min="7" required>
+            </div>
+            <div class="ad-field">
+              <label class="ad-label" for="p-all">تسليم كل الوحدات (يوم)</label>
+              <input id="p-all" type="number" inputmode="numeric" min="7" required>
+            </div>
+            <div class="ad-field">
+              <label class="ad-label" for="p-image">رابط صورة المشروع</label>
+              <input id="p-image" type="url" placeholder="https://...">
+            </div>
+          </div>
+          <div class="ad-field">
+            <label class="ad-label" for="p-desc">تفاصيل المشروع</label>
+            <textarea id="p-desc" required></textarea>
+          </div>
+          <div class="ad-row">
+            <button type="submit" class="ad-btn ad-btn-primary" id="saveBtn">حفظ كمسودة</button>
+            <button type="button" class="ad-btn" id="savePublishBtn">حفظ ونشر</button>
+            <button type="button" class="ad-btn" id="resetBtn">مشروع جديد</button>
+          </div>
+          <div id="formMsg"></div>
+        </form>
+        <div class="ad-preview" id="preview" style="display:none"></div>
+      </div>
+
+      <div class="ad-card">
+        <h2 class="ad-h2">المشاريع على الموقع</h2>
+        <div id="projectList" class="ad-meta">…</div>
+      </div>
+    </section>
+
+    <section id="paneSubs" class="ad-hidden">
+      <div class="ad-card">
+        <h2 class="ad-h2">الطلبات الواردة</h2>
+        <div id="subList" class="ad-meta">…</div>
+      </div>
+    </section>
+
+    <div class="ad-card" id="pwCard">
+      <h2 class="ad-h2">تغيير كلمة السر</h2>
+      <form class="ad-form" id="pwForm">
+        <div class="ad-field">
+          <label class="ad-label" for="pw-new">كلمة السر الجديدة</label>
+          <input id="pw-new" type="password" minlength="8" autocomplete="new-password" required>
+        </div>
+        <button type="submit" class="ad-btn">تغيير</button>
+        <div id="pwMsg"></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var SB_URL = 'https://iowmhytbpwgxtdnwmroi.supabase.co';
+  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlvd21oeXRicHdneHRkbndtcm9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyNDMxNTMsImV4cCI6MjExMzgxOTE1M30.qijfkHeVR_bqiC-k8kgZtV6FKnGCQFdHFbNCLGnnVsk';
+  var SECTORS = ["الأثاث والخشب","النسيج والسجاد","الأغذية والمحفوظات","الجلود والأحذية","الملابس والموضة","الحرف اليدوية","الأدوات المنزلية","مستحضرات التجميل والعناية","الصناعات المعدنية","مواد البناء","التعبئة والتغليف","الإلكترونيات","مستلزمات الأطفال","الزراعة والمنتجات الزراعية","الرياضة واللياقة"];
+  var GOVS = ["القاهرة","الجيزة","الإسكندرية","دمياط","الدقهلية","الشرقية","القليوبية","كفر الشيخ","الغربية","المنوفية","البحيرة","الإسماعيلية","بورسعيد","السويس","شمال سيناء","جنوب سيناء","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","البحر الأحمر","الوادي الجديد","مطروح"];
+
+  var session = null;
+  var projects = [];
+  var submissions = [];
+  var editing = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function money(n) { return Number(n || 0).toLocaleString('en-US') + ' جنيه'; }
+  function num(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function saveSession(s) {
+    session = s;
+    try {
+      if (s) sessionStorage.setItem('sndaa_admin', JSON.stringify(s));
+      else sessionStorage.removeItem('sndaa_admin');
+    } catch (e) {}
+  }
+  function loadSession() {
+    try {
+      var raw = sessionStorage.getItem('sndaa_admin');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function authHeaders() {
+    var h = { 'apikey': SB_KEY, 'Content-Type': 'application/json' };
+    if (session && session.access_token) h['Authorization'] = 'Bearer ' + session.access_token;
+    return h;
+  }
+
+  function refresh() {
+    if (!session || !session.refresh_token) return Promise.reject(new Error('no session'));
+    return fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: session.refresh_token })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('refresh failed');
+      return r.json();
+    }).then(function (j) {
+      saveSession({
+        access_token: j.access_token,
+        refresh_token: j.refresh_token,
+        email: (j.user && j.user.email) || (session && session.email) || '',
+        expires_at: Date.now() + (j.expires_in || 3600) * 1000
+      });
+      return session;
+    });
+  }
+
+  function api(path, opts) {
+    opts = opts || {};
+    var attempt = function () {
+      return fetch(SB_URL + path, {
+        method: opts.method || 'GET',
+        headers: Object.assign(authHeaders(), opts.headers || {}),
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+      }).then(function (r) {
+        if (r.status === 401 && session && session.refresh_token) {
+          return refresh().then(function () { return attempt(); });
+        }
+        return r.text().then(function (t) {
+          var data = null;
+          try { data = t ? JSON.parse(t) : null; } catch (e) { data = t; }
+          if (!r.ok) {
+            var msg = (data && (data.message || data.error_description || data.msg)) || ('HTTP ' + r.status);
+            var err = new Error(msg);
+            err.status = r.status;
+            err.data = data;
+            throw err;
+          }
+          return data;
+        });
+      });
+    };
+    return attempt();
+  }
+
+  /* ---------- sign in ---------- */
+  function signIn(email, password) {
+    return fetch(SB_URL + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: password })
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null;
+        try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!r.ok) {
+          var m = (j && (j.error_description || j.msg || j.message)) || ('HTTP ' + r.status);
+          if (/confirm/i.test(m)) m = 'الإيميل مش متأكد. ابلغني وأنا أأكده.';
+          else if (/invalid/i.test(m)) m = 'الإيميل أو كلمة السر مش صح.';
+          throw new Error(m);
+        }
+        saveSession({
+          access_token: j.access_token,
+          refresh_token: j.refresh_token,
+          email: j.user && j.user.email,
+          expires_at: Date.now() + (j.expires_in || 3600) * 1000
+        });
+      });
+    });
+  }
+
+  function showSignedIn() {
+    $('signin').classList.add('ad-hidden');
+    $('app').classList.remove('ad-hidden');
+    $('topActions').innerHTML = '<span class="ad-meta">' + esc(session.email || '') + '</span>' +
+      '<button class="ad-btn ad-btn-sm" id="signOut">خروج</button>';
+    $('signOut').onclick = function () { saveSession(null); location.reload(); };
+    loadAll();
+  }
+
+  /* ---------- data ---------- */
+  function loadAll() {
+    return Promise.all([loadProjects(), loadSubmissions()]).catch(function (e) {
+      $('projectList').innerHTML = '<div class="ad-error">مش قادر أجيب البيانات: ' + esc(e.message) + '</div>';
+    });
+  }
+
+  function loadProjects() {
+    return api('/rest/v1/projects?select=*&order=created_at.desc').then(function (rows) {
+      projects = rows || [];
+      renderProjects();
+    });
+  }
+
+  function loadSubmissions() {
+    return api('/rest/v1/submissions?select=*&order=created_at.desc').then(function (rows) {
+      submissions = rows || [];
+      renderSubmissions();
+    });
+  }
+
+  function statusChip(s) {
+    if (s === 'published') return '<span class="ad-chip">منشور</span>';
+    if (s === 'draft') return '<span class="ad-chip ad-chip-draft">مسودة</span>';
+    if (s === 'new') return '<span class="ad-chip ad-chip-new">جديد</span>';
+    if (s === 'read') return '<span class="ad-chip ad-chip-draft">متقرأ</span>';
+    if (s === 'rejected') return '<span class="ad-chip ad-chip-rejected">مرفوض</span>';
+    return '<span class="ad-chip ad-chip-draft">' + esc(s) + '</span>';
+  }
+
+  function renderProjects() {
+    var el = $('projectList');
+    if (!projects.length) {
+      el.innerHTML = '<div>مفيش مشاريع في الجدول لسه. الموقع بيعرض الأمثلة الأربعة لحد ما تنشر أول مشروع.</div>';
+      return;
+    }
+    el.innerHTML = '<ul class="ad-list">' + projects.map(function (p) {
+      var raised = Number(p.units_taken || 0) * Number(p.unit_price || 0);
+      var pctv = p.amount_needed ? Math.min(100, Math.round(raised / p.amount_needed * 100)) : 0;
+      return '<li class="ad-item"><div class="ad-item-head"><span class="ad-item-title">' + esc(p.name) + '</span>' +
+        statusChip(p.status) + '</div>' +
+        '<div class="ad-meta">' + esc(p.governorate) + ' · ' + esc(p.sector) + ' · ' + money(p.amount_needed) +
+        ' · الوحدة ' + money(p.unit_price) + ' · اتجمع ' + money(raised) + ' (' + pctv + '%)</div>' +
+        '<div class="ad-row" style="margin-top:10px">' +
+        '<button class="ad-btn ad-btn-sm" data-edit="' + p.id + '">تعديل</button>' +
+        '<button class="ad-btn ad-btn-sm" data-toggle="' + p.id + '">' + (p.status === 'published' ? 'إلغاء النشر' : 'نشر') + '</button>' +
+        '<a class="ad-btn ad-btn-sm" href="https://albarakafoodstrade-oss.github.io/sndaa-masr/#/projects/' + p.id + '" target="_blank" rel="noopener">شوفه على الموقع</a>' +
+        '<button class="ad-btn ad-btn-sm ad-btn-danger" data-del="' + p.id + '">حذف</button>' +
+        '</div></li>';
+    }).join('') + '</ul>';
+    Array.prototype.forEach.call(el.querySelectorAll('[data-edit]'), function (b) {
+      b.onclick = function () { startEdit(b.getAttribute('data-edit')); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-toggle]'), function (b) {
+      b.onclick = function () { togglePublish(b.getAttribute('data-toggle')); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-del]'), function (b) {
+      b.onclick = function () { removeProject(b.getAttribute('data-del')); };
+    });
+  }
+
+  function renderSubmissions() {
+    var el = $('subList');
+    var fresh = submissions.filter(function (s) { return s.status === 'new'; }).length;
+    var badge = $('subBadge');
+    if (fresh) { badge.textContent = String(fresh); badge.classList.remove('ad-hidden'); }
+    else badge.classList.add('ad-hidden');
+    if (!submissions.length) { el.innerHTML = '<div>مفيش طلبات واردة لسه.</div>'; return; }
+    el.innerHTML = '<ul class="ad-list">' + submissions.map(function (s) {
+      var photos = (s.photo_urls || []).map(function (u) {
+        return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="صورة المشروع" loading="lazy"></a>';
+      }).join('');
+      return '<li class="ad-item"><div class="ad-item-head"><span class="ad-item-title">' + esc(s.name) + '</span>' + statusChip(s.status) + '</div>' +
+        '<div class="ad-meta">' + esc(s.governorate) + ' · ' + esc(s.sector) + ' · ' + money(s.amount_needed) +
+        ' · الوحدة ' + money(s.unit_price) + ' · تجميع ' + num(s.collect_days) + ' يوم · تسليم ' +
+        num(s.first_unit_days) + '/' + num(s.all_units_days) + ' يوم</div>' +
+        '<div class="ad-meta">' + esc(s.owner ? s.owner + ' · ' : '') + esc(s.contact_name) + ' · ' + esc(s.phone) +
+        (s.email ? ' · ' + esc(s.email) : '') + '</div>' +
+        '<div class="ad-meta" style="margin-top:6px">' + esc(s.description) + '</div>' +
+        (s.notes ? '<div class="ad-meta" style="margin-top:6px">ملاحظات: ' + esc(s.notes) + '</div>' : '') +
+        (photos ? '<div class="ad-photos">' + photos + '</div>' : '') +
+        '<div class="ad-meta" style="margin-top:8px">' + esc(new Date(s.created_at).toLocaleString('ar-EG')) + '</div>' +
+        '<div class="ad-row" style="margin-top:10px">' +
+        '<button class="ad-btn ad-btn-sm ad-btn-primary" data-make="' + s.id + '">حوّله لمشروع</button>' +
+        '<button class="ad-btn ad-btn-sm ad-btn-danger" data-reject="' + s.id + '">رفض</button>' +
+        (s.status === 'new' ? '<button class="ad-btn ad-btn-sm" data-read="' + s.id + '">علّمه مقروء</button>' : '') +
+        '</div></li>';
+    }).join('') + '</ul>';
+    Array.prototype.forEach.call(el.querySelectorAll('[data-make]'), function (b) {
+      b.onclick = function () { makeFromSubmission(b.getAttribute('data-make')); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-reject]'), function (b) {
+      b.onclick = function () { setSubmissionStatus(b.getAttribute('data-reject'), 'rejected'); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-read]'), function (b) {
+      b.onclick = function () { setSubmissionStatus(b.getAttribute('data-read'), 'read'); };
+    });
+  }
+
+  /* ---------- project form ---------- */
+  function fillSelects() {
+    $('p-gov').innerHTML = '<option value="">اختار المحافظة</option>' + GOVS.map(function (g) {
+      return '<option value="' + esc(g) + '">' + esc(g) + '</option>';
+    }).join('');
+    $('p-sector').innerHTML = '<option value="">اختار القطاع</option>' + SECTORS.map(function (s) {
+      return '<option value="' + esc(s) + '">' + esc(s) + '</option>';
+    }).join('');
+  }
+
+  function readForm() {
+    return {
+      name: $('p-name').value.trim(),
+      owner: $('p-owner').value.trim(),
+      governorate: $('p-gov').value,
+      sector: $('p-sector').value,
+      amount_needed: Number($('p-amount').value || 0),
+      unit_price: Number($('p-unit').value || 0),
+      units_taken: Number($('p-units').value || 0),
+      collect_days: Number($('p-collect').value || 0),
+      first_unit_days: Number($('p-first').value || 0),
+      all_units_days: Number($('p-all').value || 0),
+      description: $('p-desc').value.trim(),
+      image_url: $('p-image').value.trim()
+    };
+  }
+
+  function validate(f) {
+    if (!f.name) return 'اكتب اسم المشروع.';
+    if (!f.governorate) return 'اختار المحافظة.';
+    if (!f.sector) return 'اختار القطاع.';
+    if (!(f.amount_needed >= 50000 && f.amount_needed <= 5000000)) return 'المبلغ لازم يكون بين 50,000 و 5,000,000 جنيه.';
+    if (!(f.unit_price > 0)) return 'سعر الوحدة لازم يكون أكبر من صفر.';
+    if (f.unit_price > f.amount_needed) return 'سعر الوحدة أكبر من المبلغ المطلوب.';
+    if (!(f.collect_days >= 15 && f.collect_days <= 90)) return 'مدة التجميع بين 15 و 90 يوم.';
+    if (!(f.first_unit_days >= 7)) return 'أقل مدة لتسليم أول وحدة 7 أيام.';
+    if (f.all_units_days < f.first_unit_days) return 'تسليم كل الوحدات لازم يكون بعد أول وحدة.';
+    if (!f.description) return 'اكتب تفاصيل المشروع.';
+    return null;
+  }
+
+  function paintPreview() {
+    var f = readForm();
+    var box = $('preview');
+    if (!f.name && !f.description) { box.style.display = 'none'; return; }
+    var raised = f.units_taken * f.unit_price;
+    var pctv = f.amount_needed ? Math.min(100, Math.round(raised / f.amount_needed * 100)) : 0;
+    box.style.display = 'block';
+    box.innerHTML = '<div class="ad-meta" style="margin-bottom:8px">معاينة سريعة</div>' +
+      (f.image_url ? '<img class="pv-img" src="' + esc(f.image_url) + '" alt="">' : '') +
+      '<div class="pv-name">' + esc(f.name || 'اسم المشروع') + '</div>' +
+      '<div class="pv-owner">' + esc(f.owner || 'صاحب المشروع') + ' · ' + esc(f.governorate || 'المحافظة') + '</div>' +
+      '<div class="pv-bar"><span style="width:' + pctv + '%"></span></div>' +
+      '<div class="pv-money"><span>' + money(raised) + '</span><span>من ' + money(f.amount_needed) + '</span></div>' +
+      '<div class="pv-foot">الوحدة ' + money(f.unit_price) + ' · ' + pctv + '% متموّل</div>' +
+      '<div class="pv-foot">أول وحدة بعد ' + num(f.first_unit_days) + ' يوم، وكل الوحدات بعد ' + num(f.all_units_days) + ' يوم من التحصيل</div>';
+  }
+
+  function startEdit(id) {
+    var p = projects.filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    editing = id;
+    $('formTitle').textContent = 'تعديل: ' + p.name;
+    $('p-id').value = p.id;
+    $('p-name').value = p.name || '';
+    $('p-owner').value = p.owner || '';
+    $('p-gov').value = p.governorate || '';
+    $('p-sector').value = p.sector || '';
+    $('p-amount').value = p.amount_needed || '';
+    $('p-unit').value = p.unit_price || '';
+    $('p-units').value = p.units_taken || 0;
+    $('p-collect').value = p.collect_days || '';
+    $('p-first').value = p.first_unit_days || '';
+    $('p-all').value = p.all_units_days || '';
+    $('p-desc').value = p.description || '';
+    $('p-image').value = p.image_url || '';
+    paintPreview();
+    switchTab('projects');
+    $('projectForm').scrollIntoView({ block: 'start' });
+  }
+
+  function resetForm() {
+    editing = null;
+    $('formTitle').textContent = 'مشروع جديد';
+    $('projectForm').reset();
+    $('p-id').value = '';
+    $('p-units').value = '0';
+    $('formMsg').innerHTML = '';
+    $('preview').style.display = 'none';
+  }
+
+  function saveProject(status) {
+    var f = readForm();
+    var bad = validate(f);
+    var msg = $('formMsg');
+    if (bad) { msg.innerHTML = '<div class="ad-error">' + esc(bad) + '</div>'; return; }
+    f.status = status;
+    f.updated_at = new Date().toISOString();
+    var req;
+    if (editing) {
+      req = api('/rest/v1/projects?id=eq.' + editing, { method: 'PATCH', body: f, headers: { 'Prefer': 'return=representation' } });
+    } else {
+      req = api('/rest/v1/projects', { method: 'POST', body: f, headers: { 'Prefer': 'return=representation' } });
+    }
+    msg.innerHTML = '<div class="ad-hint">بيتحفظ…</div>';
+    req.then(function (rows) {
+      var saved = rows && rows[0];
+      msg.innerHTML = '<div class="ad-ok">' + (status === 'published' ? 'اتحفظ واتنشر. هتلاقيه على الموقع بعد شوية ثواني.' : 'اتحفظ كمسودة.') + '</div>';
+      if (saved && !editing) editing = saved.id;
+      return loadProjects();
+    }).catch(function (e) {
+      msg.innerHTML = '<div class="ad-error">مش اتحفظ: ' + esc(e.message) + '</div>';
+    });
+  }
+
+  function togglePublish(id) {
+    var p = projects.filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    var next = p.status === 'published' ? 'draft' : 'published';
+    api('/rest/v1/projects?id=eq.' + id, { method: 'PATCH', body: { status: next, updated_at: new Date().toISOString() }, headers: { 'Prefer': 'return=minimal' } })
+      .then(loadProjects)
+      .catch(function (e) { alert('مش اتعمل: ' + e.message); });
+  }
+
+  function removeProject(id) {
+    if (!confirm('تحذف المشروع نهائي؟')) return;
+    api('/rest/v1/projects?id=eq.' + id, { method: 'DELETE', headers: { 'Prefer': 'return=minimal' } })
+      .then(function () { if (editing === id) resetForm(); return loadProjects(); })
+      .catch(function (e) { alert('مش اتحذف: ' + e.message); });
+  }
+
+  function setSubmissionStatus(id, status) {
+    api('/rest/v1/submissions?id=eq.' + id, { method: 'PATCH', body: { status: status }, headers: { 'Prefer': 'return=minimal' } })
+      .then(loadSubmissions)
+      .catch(function (e) { alert('مش اتعمل: ' + e.message); });
+  }
+
+  function makeFromSubmission(id) {
+    var s = submissions.filter(function (x) { return x.id === id; })[0];
+    if (!s) return;
+    resetForm();
+    $('formTitle').textContent = 'من طلب: ' + s.name;
+    $('p-name').value = s.name || '';
+    $('p-owner').value = s.owner || s.contact_name || '';
+    $('p-gov').value = s.governorate || '';
+    $('p-sector').value = s.sector || '';
+    $('p-amount').value = s.amount_needed || '';
+    $('p-unit').value = s.unit_price || '';
+    $('p-units').value = '0';
+    $('p-collect').value = s.collect_days || '';
+    $('p-first').value = s.first_unit_days || '';
+    $('p-all').value = s.all_units_days || '';
+    $('p-desc').value = s.description || '';
+    $('p-image').value = (s.photo_urls && s.photo_urls[0]) || '';
+    paintPreview();
+    switchTab('projects');
+    if (s.status !== 'published') setSubmissionStatus(id, 'read');
+    $('projectForm').scrollIntoView({ block: 'start' });
+  }
+
+  /* ---------- tabs ---------- */
+  function switchTab(which) {
+    var proj = which === 'projects';
+    $('tabProjects').setAttribute('aria-selected', proj ? 'true' : 'false');
+    $('tabSubs').setAttribute('aria-selected', proj ? 'false' : 'true');
+    $('paneProjects').classList.toggle('ad-hidden', !proj);
+    $('paneSubs').classList.toggle('ad-hidden', proj);
+  }
+
+  /* ---------- wiring ---------- */
+  fillSelects();
+
+  $('signinForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var msg = $('signinMsg');
+    msg.innerHTML = '<div class="ad-hint">بيدخل…</div>';
+    signIn($('si-email').value.trim(), $('si-pass').value).then(function () {
+      msg.innerHTML = '';
+      showSignedIn();
+    }).catch(function (e) {
+      msg.innerHTML = '<div class="ad-error">' + esc(e.message) + '</div>';
+    });
+  });
+
+  $('projectForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    saveProject('draft');
+  });
+  $('savePublishBtn').addEventListener('click', function () { saveProject('published'); });
+  $('resetBtn').addEventListener('click', resetForm);
+  Array.prototype.forEach.call(document.querySelectorAll('#projectForm input,#projectForm select,#projectForm textarea'), function (el) {
+    el.addEventListener('input', paintPreview);
+    el.addEventListener('change', paintPreview);
+  });
+  $('tabProjects').addEventListener('click', function () { switchTab('projects'); });
+  $('tabSubs').addEventListener('click', function () { switchTab('subs'); });
+
+  $('pwForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var msg = $('pwMsg');
+    api('/auth/v1/user', { method: 'PUT', body: { password: $('pw-new').value } }).then(function () {
+      msg.innerHTML = '<div class="ad-ok">اتغيرت. استخدمها المرة الجاية.</div>';
+      $('pw-new').value = '';
+    }).catch(function (e) {
+      msg.innerHTML = '<div class="ad-error">مش اتغيرت: ' + esc(e.message) + '</div>';
+    });
+  });
+
+  var existing = loadSession();
+  if (existing && existing.access_token) {
+    session = existing;
+    showSignedIn();
+  }
+})();
+</script>
+</body>
+</html>

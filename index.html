@@ -2119,8 +2119,8 @@ main#app > .st-group:first-child {
                     if (!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(file.type)) throw new Error('الصيغة دي مش مدعومة.');
                     body = file; type = file.type; ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
                 }
-                var path = 'receipts/' + uid + '/' + stamp + '.' + ext;
-                return fetch(SB.url + '/storage/v1/object/' + path, {
+                var path = uid + '/' + stamp + '.' + ext;
+                return fetch(SB.url + '/storage/v1/object/receipts/' + path, {
                     method: 'POST',
                     headers: { 'apikey': SB.key, 'Authorization': 'Bearer ' + tok, 'Content-Type': type },
                     body: body

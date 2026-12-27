@@ -514,7 +514,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
   function signReceipts() {
     var nodes = document.querySelectorAll('[data-receipt]');
     Array.prototype.forEach.call(nodes, function (box) {
-      var path = box.getAttribute('data-receipt');
+      var path = String(box.getAttribute('data-receipt') || '').replace(/^receipts\//, '');
       api('/storage/v1/object/sign/receipts/' + encodeURI(path).replace(/%2F/g, '/'), { method: 'POST', body: { expiresIn: 3600 } })
         .then(function (r) {
           if (!r || !r.signedURL) throw new Error('مفيش لينك');

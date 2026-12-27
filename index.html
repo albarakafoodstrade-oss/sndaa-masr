@@ -786,7 +786,8 @@ main#app > .st-group:first-child {
             <a href="#/projects">المشاريع</a>
             <a href="#/how">إزاي بتشتغل</a>
             <a href="#/register-project">سجّل مشروعك</a>
-            <a href="#/register-contributor">ساهم</a>
+            <a href="#/projects">ساهم</a>
+            <a href="#/login" id="navAuth">دخول</a>
         </nav>
     </div>
     <div class="nd-strip">نسخة تجريبية: مفيش مدفوعات حقيقية ومفيش حسابات حقيقية. المشاريع والأرقام هنا أمثلة.</div>
@@ -946,12 +947,17 @@ main#app > .st-group:first-child {
                 '<div class="nd-buy"><p class="nd-label">عدد الوحدات</p><div class="st-units">' + options + '</div>' +
                 '<div class="nd-total"><span class="nd-total-label">الإجمالي</span><span class="nd-total-value">' + money(total) + '</span></div>' +
                 '<div class="nd-hint">' + money(p.unitPrice) + ' للوحدة الواحدة.</div>' +
-                '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-join="1">' + joinLabel + '</button>' +
-                (state.joined
-                    ? '<div class="nd-done" role="status"><div class="nd-done-title">ملخص طلبك</div>' +
-                      '<p>' + unitsWord + ' من ' + p.name + ' بإجمالي ' + money(total) + '.</p>' +
-                      '<p class="nd-muted">دي نسخة تجريبية: مفيش دفع حقيقي ومفيش حجز. عشان تكمّل فعلاً، سجّل حساب مساهم.</p>' +
-                      '<a class="nd-btn" href="#/register-contributor">اعمل حساب مساهم</a></div>'
+                (isUuid(p.id)
+                    ? '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-join="1">' +
+                      (state.contributing ? 'بيتحفظ…' : joinLabel) + '</button>' +
+                      (AUTH.session ? '' : '<div class="nd-hint">محتاج تدخل الأول عشان تساهم. <a class="st-link-underline" href="#/login">دخول</a></div>')
+                    : '<div class="nd-hint">ده مثال على المنصة، مش مشروع حقيقي، فمفيش مساهمة عليه.</div>') +
+                (state.contribute && state.contribute.pid === p.id
+                    ? (state.contribute.error
+                        ? '<div class="nd-error nd-error-block" role="alert">مش اتحفظت المساهمة: ' + esc(state.contribute.error) + '</div>'
+                        : '<div class="nd-done" role="status"><div class="nd-done-title">اتسجلت مساهمتك</div>' +
+                          '<p>' + num(state.contribute.units) + ' وحدة من ' + p.name + ' بإجمالي ' + money(state.contribute.amount) + '.</p>' +
+                          '<p class="nd-muted">دي مساهمة محجوزة، مفيش دفع حقيقي لسه. هتلاقيها في <a class="st-link-underline" href="#/account">حسابي</a>.</p></div>')
                     : '') +
                 '</div>') +
             group('الرجوع', 'مشاريع تانية', '<a class="st-link-underline" href="#/projects">كل المشاريع</a>');
@@ -1084,6 +1090,121 @@ main#app > .st-group:first-child {
     /* ---------- data ---------- */
 
     var SB = { url: 'https://iowmhytbpwgxtdnwmroi.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlvd21oeXRicHdneHRkbndtcm9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyNDMxNTMsImV4cCI6MjExMzgxOTE1M30.qijfkHeVR_bqiC-k8kgZtV6FKnGCQFdHFbNCLGnnVsk' };
+
+    /* ---------- accounts ---------- */
+
+    var AUTH = { session: null, user: null };
+
+    function authSave(j) {
+        if (!j || !j.access_token) { authClear(); return; }
+        AUTH.session = {
+            access_token: j.access_token,
+            refresh_token: j.refresh_token,
+            expires_at: Date.now() + ((j.expires_in || 3600) * 1000) - 60000,
+            email: (j.user && j.user.email) || (AUTH.session && AUTH.session.email) || ''
+        };
+        AUTH.user = j.user || { email: AUTH.session.email };
+        try { localStorage.setItem('sndaa_session', JSON.stringify(AUTH.session)); } catch (e) {}
+    }
+
+    function authClear() {
+        AUTH.session = null;
+        AUTH.user = null;
+        try { localStorage.removeItem('sndaa_session'); } catch (e) {}
+    }
+
+    function authRestore() {
+        try {
+            var raw = localStorage.getItem('sndaa_session');
+            if (!raw) return;
+            var s = JSON.parse(raw);
+            if (!s || !s.access_token) return;
+            AUTH.session = s;
+            AUTH.user = { email: s.email };
+        } catch (e) {}
+    }
+
+    function authRefresh() {
+        if (!AUTH.session || !AUTH.session.refresh_token) return Promise.reject(new Error('لسه محتاج تدخل.'));
+        return fetch(SB.url + '/auth/v1/token?grant_type=refresh_token', {
+            method: 'POST',
+            headers: { 'apikey': SB.key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: AUTH.session.refresh_token })
+        }).then(function (r) {
+            if (!r.ok) throw new Error('الجلسة انتهت، ادخل تاني.');
+            return r.json();
+        }).then(function (j) { authSave(j); return AUTH.session; });
+    }
+
+    function authToken() {
+        if (!AUTH.session) return Promise.reject(new Error('لسه محتاج تدخل.'));
+        if (Date.now() < AUTH.session.expires_at) return Promise.resolve(AUTH.session.access_token);
+        return authRefresh().then(function (x) { return x.access_token; });
+    }
+
+    function authFetch(path, opts) {
+        opts = opts || {};
+        return authToken().then(function (tok) {
+            var h = { 'apikey': SB.key, 'Authorization': 'Bearer ' + tok };
+            if (opts.body) h['Content-Type'] = 'application/json';
+            if (opts.headers) for (var k in opts.headers) h[k] = opts.headers[k];
+            return fetch(SB.url + path, {
+                method: opts.method || 'GET',
+                headers: h,
+                body: opts.body ? JSON.stringify(opts.body) : undefined
+            }).then(function (r) {
+                return r.text().then(function (t) {
+                    var d = null;
+                    try { d = t ? JSON.parse(t) : null; } catch (e) {}
+                    if (!r.ok) {
+                        var err = new Error((d && (d.message || d.msg)) || ('HTTP ' + r.status));
+                        err.status = r.status;
+                        throw err;
+                    }
+                    return d;
+                });
+            });
+        });
+    }
+
+    function signInUser(email, pass) {
+        return fetch(SB.url + '/auth/v1/token?grant_type=password', {
+            method: 'POST',
+            headers: { 'apikey': SB.key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, password: pass })
+        }).then(function (r) {
+            return r.text().then(function (t) {
+                var j = null;
+                try { j = t ? JSON.parse(t) : null; } catch (e) {}
+                if (!r.ok) {
+                    var m = (j && (j.msg || j.error_description || j.message)) || ('HTTP ' + r.status);
+                    if (/invalid/i.test(m)) m = 'الإيميل أو كلمة السر مش صح.';
+                    throw new Error(m);
+                }
+                authSave(j);
+            });
+        });
+    }
+
+    function signUpUser(email, pass, name) {
+        return fetch(SB.url + '/auth/v1/signup', {
+            method: 'POST',
+            headers: { 'apikey': SB.key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, password: pass, data: { name: name || '' } })
+        }).then(function (r) {
+            return r.text().then(function (t) {
+                var j = null;
+                try { j = t ? JSON.parse(t) : null; } catch (e) {}
+                if (!r.ok) throw new Error((j && (j.msg || j.error_description || j.message)) || ('HTTP ' + r.status));
+                if (!j || !j.access_token) throw new Error('اتعمل الحساب بس محتاج تأكيد الإيميل. جرّب تدخل.');
+                authSave(j);
+            });
+        });
+    }
+
+    function isUuid(v) {
+        return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
+    }
 
     function sbHeaders(extra) {
         var h = { 'apikey': SB.key, 'Authorization': 'Bearer ' + SB.key };
@@ -1261,18 +1382,11 @@ main#app > .st-group:first-child {
             notes: f.notes.trim(),
             photo_urls: state.photos.filter(function (p) { return p.url; }).map(function (p) { return p.url; })
         };
-        fetch(SB.url + '/rest/v1/submissions', {
+        authFetch('/rest/v1/submissions', {
             method: 'POST',
-            headers: sbHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }),
-            body: JSON.stringify(body)
-        }).then(function (r) {
-            if (!r.ok) {
-                return r.text().then(function (t) {
-                    var m = 'الموقع مش قادر يستقبل الطلب دلوقتي (' + r.status + ').';
-                    try { var j = JSON.parse(t); if (j && j.message) m += ' ' + j.message; } catch (e) {}
-                    throw new Error(m);
-                });
-            }
+            headers: { 'Prefer': 'return=minimal' },
+            body: body
+        }).then(function () {
             state.sending = false;
             state.sent = {
                 name: body.name, city: body.governorate, sector: body.sector,
@@ -1288,7 +1402,13 @@ main#app > .st-group:first-child {
             revealDone();
         }).catch(function (e) {
             state.sending = false;
-            state.sendError = (e && e.message) || 'الطلب مابعتش.';
+            if (e && e.status === 401) {
+                authClear();
+                state.authNext = '/register-project';
+                state.sendError = 'الجلسة انتهت. ادخل تاني وأنا محتفظ بالكلام اللي كتبته.';
+            } else {
+                state.sendError = (e && e.message) || 'الطلب مابعتش.';
+            }
             render();
         });
     }
@@ -1334,6 +1454,12 @@ main#app > .st-group:first-child {
     }
 
     function registerProject() {
+        if (!AUTH.session) {
+            state.authNext = '/register-project';
+            return header('سجّل مشروعك', 'محتاج حساب الأول',
+                'عشان تبعت مشروع، اعمل حساب بإيميلك وكلمة سر. نفس الحساب بيخليك تتابع الطلب من صفحة حسابي.') +
+                '<div class="nd-actions"><a class="nd-btn nd-btn-primary" href="#/login">دخول أو حساب جديد</a></div>';
+        }
         var f = state.pf, e = state.pe;
         var capital = Number(f.capital), unitPrice = Number(f.unitPrice);
         var unitCount = capital >= 50000 && capital <= 5000000 && unitPrice > 0 ? Math.ceil(capital / unitPrice) : 0;
@@ -1427,7 +1553,126 @@ main#app > .st-group:first-child {
             '<a class="nd-btn" href="#/register-project">سجّل مشروعك</a></div>';
     }
 
-    var routes = { '/': V.home, '/projects': V.projects, '/register-project': registerProject, '/register-contributor': registerContributor, '/how': how };
+    function loginPage() {
+        var up = state.authMode === 'up';
+        return header(up ? 'حساب جديد' : 'دخول', up ? 'إيميل وكلمة سر وبس' : '',
+            up ? 'الحساب بيخليك تتابع طلباتك ومساهماتك، وبيتحفظ في المتصفح.' : 'ادخل عشان تبعت مشروع أو تساهم.') +
+            '<div class="nd-form">' +
+            (up ? field('a-name', 'الاسم', '', '', '<input id="a-name" type="text" autocomplete="name">') : '') +
+            field('a-email', 'الإيميل', '', '', '<input id="a-email" type="email" inputmode="email" autocomplete="email">') +
+            field('a-pass', 'كلمة السر', up ? '8 حروف على الأقل.' : '', '',
+                '<input id="a-pass" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '">') +
+            '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-auth="' + (up ? 'up' : 'in') + '">' +
+            (up ? 'اعمل الحساب' : 'دخول') + '</button>' +
+            '<div class="nd-hint" style="margin-top:12px">' +
+            (up ? 'عندك حساب؟ <a class="st-link-underline" href="#/login" data-authmode="in">ادخل</a>'
+                : 'مالكش حساب؟ <a class="st-link-underline" href="#/login" data-authmode="up">اعمل حساب</a>') +
+            '</div>' +
+            '<div id="a-msg"></div>' +
+            '</div>';
+    }
+
+    function doAuth(which) {
+        var email = (document.getElementById('a-email') || {}).value || '';
+        var pass = (document.getElementById('a-pass') || {}).value || '';
+        var name = (document.getElementById('a-name') || {}).value || '';
+        var msg = document.getElementById('a-msg');
+        var fail = function (e) {
+            if (msg) msg.innerHTML = '<div class="nd-error" role="alert">' + esc(e.message || 'حصلت مشكلة.') + '</div>';
+        };
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { fail(new Error('اكتب إيميل صح.')); return; }
+        if (which === 'up' && pass.length < 8) { fail(new Error('كلمة السر لازم 8 حروف على الأقل.')); return; }
+        if (msg) msg.innerHTML = '<div class="nd-hint">بيتحفظ…</div>';
+        var go = function () {
+            var next = state.authNext || '/account';
+            state.authNext = '';
+            location.hash = '#' + next;
+            render();
+        };
+        if (which === 'up') signUpUser(email.trim(), pass, name.trim()).then(go).catch(fail);
+        else signInUser(email.trim(), pass).then(go).catch(fail);
+    }
+
+    var SUB_STATUS = { new: 'قيد المراجعة', read: 'اتقرأ', published: 'اتنشر', rejected: 'مرفوض' };
+
+    function accountPage() {
+        if (!AUTH.session) {
+            state.authNext = '/account';
+            return header('حسابي', '', 'محتاج تدخل الأول عشان تشوف طلباتك ومساهماتك.') +
+                '<div class="nd-actions"><a class="nd-btn nd-btn-primary" href="#/login">دخول أو حساب جديد</a></div>';
+        }
+        setTimeout(loadAccount, 0);
+        return header('حسابي', AUTH.session.email || '', 'طلباتك ومساهماتك في مكان واحد.') +
+            '<div id="acct-subs"><p class="nd-hint">بيتحمّل…</p></div>' +
+            '<div id="acct-contribs"><p class="nd-hint">بيتحمّل…</p></div>' +
+            '<div class="nd-actions" style="margin-top:20px"><button class="nd-btn" data-auth="out">خروج من الحساب</button></div>';
+    }
+
+    function loadAccount() {
+        var subsBox = document.getElementById('acct-subs');
+        var conBox = document.getElementById('acct-contribs');
+        if (!subsBox || !conBox) return;
+        authFetch('/rest/v1/submissions?select=*&order=created_at.desc').then(function (rows) {
+            var box = document.getElementById('acct-subs');
+            if (!box) return;
+            box.innerHTML = group('طلباتي', 'المشاريع اللي بعتها',
+                (!rows || !rows.length)
+                    ? '<p class="st-p">مفيش طلبات لسه. <a class="st-link-underline" href="#/register-project">ابعت مشروع</a></p>'
+                    : '<ul class="nd-list">' + rows.map(function (r) {
+                        return '<li>' + esc(r.name) + ' · ' + esc(r.governorate) + ' · ' + money(r.amount_needed) +
+                            ' · <b>' + (SUB_STATUS[r.status] || r.status) + '</b></li>';
+                    }).join('') + '</ul>');
+        }).catch(function (e) {
+            var box = document.getElementById('acct-subs');
+            if (box) box.innerHTML = '<div class="nd-error" role="alert">مش قادر أجيب طلباتك: ' + esc(e.message) + '</div>';
+        });
+        authFetch('/rest/v1/contributions?select=*,projects(name)&order=created_at.desc').then(function (rows) {
+            var box = document.getElementById('acct-contribs');
+            if (!box) return;
+            box.innerHTML = group('مساهماتي', 'الوحدات اللي حجزتها',
+                (!rows || !rows.length)
+                    ? '<p class="st-p">مفيش مساهمات لسه. <a class="st-link-underline" href="#/projects">شوف المشاريع</a></p>'
+                    : '<ul class="nd-list">' + rows.map(function (r) {
+                        var nm = (r.projects && r.projects.name) || 'مشروع';
+                        return '<li>' + num(r.units) + ' وحدة من ' + esc(nm) + ' · ' + money(r.amount) +
+                            ' · ' + esc(new Date(r.created_at).toLocaleDateString('ar-EG')) + '</li>';
+                    }).join('') + '</ul>');
+        }).catch(function (e) {
+            var box = document.getElementById('acct-contribs');
+            if (box) box.innerHTML = '<div class="nd-error" role="alert">مش قادر أجيب مساهماتك: ' + esc(e.message) + '</div>';
+        });
+    }
+
+    function contribute() {
+        var p = null;
+        for (var i = 0; i < D.projects.length; i++) if (D.projects[i].id === state.pid) p = D.projects[i];
+        if (!p) return;
+        if (!AUTH.session) {
+            state.authNext = '/projects/' + p.id;
+            location.hash = '#/login';
+            return;
+        }
+        var units = Number(state.unitsBy[p.id] || '1');
+        state.contributing = true;
+        state.contribute = null;
+        render();
+        authFetch('/rest/v1/contributions', {
+            method: 'POST',
+            headers: { 'Prefer': 'return=minimal' },
+            body: { project_id: p.id, units: units, amount: units * p.unitPrice }
+        }).then(function () {
+            state.contributing = false;
+            state.contribute = { pid: p.id, units: units, amount: units * p.unitPrice };
+            render();
+            revealDone();
+        }).catch(function (e) {
+            state.contributing = false;
+            state.contribute = { pid: p.id, error: e.message || 'مش اتحفظ.' };
+            render();
+        });
+    }
+
+    var routes = { '/': V.home, '/projects': V.projects, '/register-project': registerProject, '/register-contributor': loginPage, '/login': loginPage, '/account': accountPage, '/how': how };
 
     function currentRoute() {
         var h = location.hash.replace(/^#/, '');
@@ -1448,6 +1693,16 @@ main#app > .st-group:first-child {
                 '<p class="st-p"><a class="st-link-underline" href="#/">الرئيسية</a></p>';
         }
         document.getElementById('app').innerHTML = body;
+        var navAuth = document.getElementById('navAuth');
+        if (navAuth) {
+            if (AUTH.session) {
+                navAuth.setAttribute('href', '#/account');
+                navAuth.textContent = 'حسابي';
+            } else {
+                navAuth.setAttribute('href', '#/login');
+                navAuth.textContent = 'دخول';
+            }
+        }
         var links = document.querySelectorAll('.nd-nav a');
         for (var j = 0; j < links.length; j++) {
             var href = links[j].getAttribute('href').replace(/^#/, '');
@@ -1491,6 +1746,12 @@ main#app > .st-group:first-child {
     });
 
     document.addEventListener('click', function (ev) {
+        var mode = ev.target.closest ? ev.target.closest('[data-authmode]') : null;
+        if (mode) {
+            state.authMode = mode.getAttribute('data-authmode');
+            render();
+            return;
+        }
         var drop = ev.target.closest ? ev.target.closest('[data-drop]') : null;
         if (drop) {
             state.photos.splice(Number(drop.getAttribute('data-drop')), 1);
@@ -1505,8 +1766,13 @@ main#app > .st-group:first-child {
             state.joined = false;
             render();
         } else if (t.hasAttribute('data-join')) {
-            state.joined = true;
+            contribute();
+        } else if (t.getAttribute('data-auth') === 'out') {
+            authClear();
+            location.hash = '#/';
             render();
+        } else if (t.hasAttribute('data-auth')) {
+            doAuth(t.getAttribute('data-auth'));
         } else if (t.getAttribute('data-submit') === 'project') {
             sendProject();
         } else if (t.getAttribute('data-submit') === 'contributor') {
@@ -1518,6 +1784,7 @@ main#app > .st-group:first-child {
     });
 
     window.addEventListener('hashchange', render);
+    authRestore();
     render();
     loadPublished();
 })();

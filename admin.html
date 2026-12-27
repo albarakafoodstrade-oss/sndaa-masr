@@ -94,6 +94,8 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
     <div class="ad-tabs" role="tablist">
       <button class="ad-tab" id="tabProjects" role="tab" aria-selected="true">المشاريع</button>
       <button class="ad-tab" id="tabSubs" role="tab" aria-selected="false">الطلبات الواردة<span class="ad-badge ad-hidden" id="subBadge">0</span></button>
+      <button class="ad-tab" id="tabContribs" role="tab" aria-selected="false">المساهمات</button>
+      <button class="ad-tab" id="tabAccounts" role="tab" aria-selected="false">الحسابات</button>
     </div>
 
     <section id="paneProjects">
@@ -174,6 +176,20 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
       </div>
     </section>
 
+    <section id="paneContribs" class="ad-hidden">
+      <div class="ad-card">
+        <h2 class="ad-h2">المساهمات</h2>
+        <div id="contribList" class="ad-meta">…</div>
+      </div>
+    </section>
+
+    <section id="paneAccounts" class="ad-hidden">
+      <div class="ad-card">
+        <h2 class="ad-h2">الحسابات المسجلة</h2>
+        <div id="accountList" class="ad-meta">…</div>
+      </div>
+    </section>
+
     <div class="ad-card" id="pwCard">
       <h2 class="ad-h2">تغيير كلمة السر</h2>
       <form class="ad-form" id="pwForm">
@@ -199,6 +215,8 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
   var session = null;
   var projects = [];
   var submissions = [];
+  var contributions = [];
+  var accounts = [];
   var editing = null;
 
   function $(id) { return document.getElementById(id); }
@@ -314,7 +332,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
 
   /* ---------- data ---------- */
   function loadAll() {
-    return Promise.all([loadProjects(), loadSubmissions()]).catch(function (e) {
+    return Promise.all([loadProjects(), loadSubmissions(), loadContributions(), loadAccounts()]).catch(function (e) {
       $('projectList').innerHTML = '<div class="ad-error">مش قادر أجيب البيانات: ' + esc(e.message) + '</div>';
     });
   }
@@ -331,6 +349,49 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
       submissions = rows || [];
       renderSubmissions();
     });
+  }
+
+  function loadContributions() {
+    return api('/rest/v1/contributions?select=*,projects(name)&order=created_at.desc').then(function (rows) {
+      contributions = rows || [];
+      renderContributions();
+    });
+  }
+
+  function loadAccounts() {
+    return api('/rest/v1/profiles?select=*&order=created_at.desc').then(function (rows) {
+      accounts = rows || [];
+      renderAccounts();
+    });
+  }
+
+  function renderContributions() {
+    var el = $('contribList');
+    if (!contributions.length) { el.innerHTML = '<div>مفيش مساهمات لسه.</div>'; return; }
+    var total = contributions.reduce(function (a, c) { return a + Number(c.amount || 0); }, 0);
+    el.innerHTML = '<div class="ad-meta" style="margin-bottom:10px">' + num(contributions.length) + ' مساهمة · الإجمالي ' + money(total) + '</div>' +
+      '<ul class="ad-list">' + contributions.map(function (c) {
+        var nm = (c.projects && c.projects.name) || 'مشروع محذوف';
+        return '<li class="ad-item"><div class="ad-item-head"><span class="ad-item-title">' + esc(nm) + '</span>' +
+          '<span class="ad-chip">' + esc(c.status === 'pledged' ? 'محجوزة' : c.status) + '</span></div>' +
+          '<div class="ad-meta">' + num(c.units) + ' وحدة · ' + money(c.amount) + '</div>' +
+          '<div class="ad-meta">الحساب: ' + esc(c.user_email || '—') + '</div>' +
+          '<div class="ad-meta">' + esc(new Date(c.created_at).toLocaleString('ar-EG')) + '</div></li>';
+      }).join('') + '</ul>';
+  }
+
+  function renderAccounts() {
+    var el = $('accountList');
+    if (!accounts.length) { el.innerHTML = '<div>مفيش حسابات مسجلة.</div>'; return; }
+    el.innerHTML = '<div class="ad-meta" style="margin-bottom:10px">' + num(accounts.length) + ' حساب</div>' +
+      '<ul class="ad-list">' + accounts.map(function (a) {
+        var subs = submissions.filter(function (s) { return s.user_id === a.id; }).length;
+        var cons = contributions.filter(function (c) { return c.user_id === a.id; }).length;
+        return '<li class="ad-item"><div class="ad-item-head"><span class="ad-item-title">' + esc(a.name || a.email || a.id) + '</span>' +
+          '<span class="ad-chip ad-chip-draft">' + num(subs) + ' طلب · ' + num(cons) + ' مساهمة</span></div>' +
+          '<div class="ad-meta">' + esc(a.email || '') + '</div>' +
+          '<div class="ad-meta">' + esc(new Date(a.created_at).toLocaleString('ar-EG')) + '</div></li>';
+      }).join('') + '</ul>';
   }
 
   function statusChip(s) {
@@ -390,6 +451,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
         num(s.first_unit_days) + '/' + num(s.all_units_days) + ' يوم</div>' +
         '<div class="ad-meta">' + esc(s.owner ? s.owner + ' · ' : '') + esc(s.contact_name) + ' · ' + esc(s.phone) +
         (s.email ? ' · ' + esc(s.email) : '') + '</div>' +
+        '<div class="ad-meta">الحساب: ' + esc(s.user_email || 'بدون حساب') + '</div>' +
         '<div class="ad-meta" style="margin-top:6px">' + esc(s.description) + '</div>' +
         (s.notes ? '<div class="ad-meta" style="margin-top:6px">ملاحظات: ' + esc(s.notes) + '</div>' : '') +
         (photos ? '<div class="ad-photos">' + photos + '</div>' : '') +
@@ -572,12 +634,15 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
   }
 
   /* ---------- tabs ---------- */
+  var TABS = ['projects', 'subs', 'contribs', 'accounts'];
   function switchTab(which) {
-    var proj = which === 'projects';
-    $('tabProjects').setAttribute('aria-selected', proj ? 'true' : 'false');
-    $('tabSubs').setAttribute('aria-selected', proj ? 'false' : 'true');
-    $('paneProjects').classList.toggle('ad-hidden', !proj);
-    $('paneSubs').classList.toggle('ad-hidden', proj);
+    TABS.forEach(function (t) {
+      var btn = $('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+      var pane = $('pane' + t.charAt(0).toUpperCase() + t.slice(1));
+      var on = t === which;
+      if (btn) btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (pane) pane.classList.toggle('ad-hidden', !on);
+    });
   }
 
   /* ---------- wiring ---------- */
@@ -607,6 +672,8 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
   });
   $('tabProjects').addEventListener('click', function () { switchTab('projects'); });
   $('tabSubs').addEventListener('click', function () { switchTab('subs'); });
+  $('tabContribs').addEventListener('click', function () { switchTab('contribs'); });
+  $('tabAccounts').addEventListener('click', function () { switchTab('accounts'); });
 
   $('pwForm').addEventListener('submit', function (ev) {
     ev.preventDefault();

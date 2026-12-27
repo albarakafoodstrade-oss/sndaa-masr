@@ -435,7 +435,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
   }
 
   function loadContributions() {
-    return api('/rest/v1/contributions?select=*,projects(name)&order=created_at.desc').then(function (rows) {
+    return api('/rest/v1/contributions?select=*,projects(name,code)&order=created_at.desc').then(function (rows) {
       contributions = rows || [];
       renderContributions();
     });
@@ -448,19 +448,126 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
     });
   }
 
+  function contribChip(s) {
+    if (s === 'pledged') return '<span class="ad-chip ad-chip-new">في انتظار التأكيد</span>';
+    if (s === 'confirmed') return '<span class="ad-chip">مؤكدة</span>';
+    if (s === 'rejected') return '<span class="ad-chip ad-chip-rejected">مرفوضة</span>';
+    return '<span class="ad-chip ad-chip-draft">' + esc(s) + '</span>';
+  }
+
+  function contribById(id) {
+    return contributions.filter(function (c) { return c.id === id; })[0];
+  }
+
   function renderContributions() {
     var el = $('contribList');
     if (!contributions.length) { el.innerHTML = '<div>مفيش مساهمات لسه.</div>'; return; }
-    var total = contributions.reduce(function (a, c) { return a + Number(c.amount || 0); }, 0);
-    el.innerHTML = '<div class="ad-meta" style="margin-bottom:10px">' + num(contributions.length) + ' مساهمة · الإجمالي ' + money(total) + '</div>' +
-      '<ul class="ad-list">' + contributions.map(function (c) {
-        var nm = (c.projects && c.projects.name) || 'مشروع محذوف';
-        return '<li class="ad-item"><div class="ad-item-head"><span class="ad-item-title">' + esc(nm) + '</span>' +
-          '<span class="ad-chip">' + esc(c.status === 'pledged' ? 'محجوزة' : c.status) + '</span></div>' +
+    var order = { pledged: 0, confirmed: 1, rejected: 2, cancelled: 3 };
+    var rows = contributions.slice().sort(function (a, b) {
+      var d = (order[a.status] == null ? 9 : order[a.status]) - (order[b.status] == null ? 9 : order[b.status]);
+      if (d) return d;
+      return new Date(b.created_at) - new Date(a.created_at);
+    });
+    var pending = rows.filter(function (c) { return c.status === 'pledged'; }).length;
+    var total = rows.reduce(function (a, c) { return a + Number(c.amount || 0); }, 0);
+    el.innerHTML = '<div class="ad-meta" style="margin-bottom:10px">' + num(rows.length) + ' مساهمة · ' +
+      num(pending) + ' في انتظار التأكيد · الإجمالي ' + money(total) + '</div>' +
+      '<ul class="ad-list">' + rows.map(function (c) {
+        var p = c.projects || {};
+        var nm = p.name || 'مشروع محذوف';
+        var code = p.code ? '#' + p.code : '—';
+        var receipt = c.receipt_path
+          ? '<div class="ad-photos" data-receipt="' + esc(c.receipt_path) + '"><a href="#" target="_blank" rel="noopener"><img alt="إيصال التحويل" src=""></a></div>'
+          : '<div class="ad-meta" style="margin-top:6px">مفيش إيصال مرفوع</div>';
+        var actions = '';
+        if (c.status === 'pledged') {
+          actions = '<div class="ad-row" style="margin-top:10px">' +
+            '<button class="ad-btn ad-btn-sm ad-btn-primary" data-cf="' + c.id + '">أكّد المساهمة</button>' +
+            '<button class="ad-btn ad-btn-sm ad-btn-danger" data-cr="' + c.id + '">ارفض</button>' +
+            '</div>';
+        } else if (c.status === 'confirmed') {
+          actions = '<div class="ad-row" style="margin-top:10px">' +
+            '<button class="ad-btn ad-btn-sm ad-btn-primary" data-cm="' + c.id + '">ابعت إيميل التأكيد</button>' +
+            '</div>';
+        }
+        return '<li class="ad-item"><div class="ad-item-head"><span class="ad-item-title">' + esc(code) + ' · ' + esc(nm) + '</span>' + contribChip(c.status) + '</div>' +
+          '<div class="ad-meta">اسم المساهم: ' + esc(c.contributor_name || '—') + '</div>' +
+          '<div class="ad-meta">الموبايل: ' + (c.phone ? '<a href="tel:+' + phoneDigits(c.phone) + '" style="color:inherit">' + esc(fmtPhone(c.phone)) + '</a>' : '—') + '</div>' +
           '<div class="ad-meta">' + num(c.units) + ' وحدة · ' + money(c.amount) + '</div>' +
-          '<div class="ad-meta">الحساب: ' + esc(c.user_email || '—') + '</div>' +
-          '<div class="ad-meta">' + esc(new Date(c.created_at).toLocaleString('ar-EG')) + '</div></li>';
+          '<div class="ad-meta">إيميل الحساب: ' + esc(c.user_email || '—') + '</div>' +
+          '<div class="ad-meta">' + esc(new Date(c.created_at).toLocaleString('ar-EG')) + '</div>' +
+          (c.status === 'rejected' && c.reject_reason ? '<div class="ad-meta">سبب الرفض: ' + esc(c.reject_reason) + '</div>' : '') +
+          receipt + actions + '</li>';
       }).join('') + '</ul>';
+    Array.prototype.forEach.call(el.querySelectorAll('[data-cf]'), function (b) {
+      b.onclick = function () { confirmContribution(b.getAttribute('data-cf')); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-cr]'), function (b) {
+      b.onclick = function () { rejectContribution(b.getAttribute('data-cr')); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-cm]'), function (b) {
+      b.onclick = function () { mailContribution(b.getAttribute('data-cm')); };
+    });
+    signReceipts();
+  }
+
+  function signReceipts() {
+    var nodes = document.querySelectorAll('[data-receipt]');
+    Array.prototype.forEach.call(nodes, function (box) {
+      var path = box.getAttribute('data-receipt');
+      api('/storage/v1/object/sign/receipts/' + encodeURI(path).replace(/%2F/g, '/'), { method: 'POST', body: { expiresIn: 3600 } })
+        .then(function (r) {
+          if (!r || !r.signedURL) throw new Error('مفيش لينك');
+          var url = SB_URL + '/storage/v1' + r.signedURL;
+          var img = box.querySelector('img');
+          if (img) img.src = url;
+          var a = box.querySelector('a');
+          if (a) a.href = url;
+        })
+        .catch(function (e) {
+          box.innerHTML = '<div class="ad-meta">الإيصال مش متاح (' + esc(e.message || 'خطأ') + ')</div>';
+        });
+    });
+  }
+
+  function confirmContribution(id) {
+    var c = contribById(id);
+    if (!c) return;
+    var nm = (c.projects && c.projects.name) || 'المشروع';
+    var msg = 'تأكيد مساهمة ' + (c.contributor_name || '') + '؟' + '\n\n' +
+      'هتتضاف ' + num(c.units) + ' وحدة على ' + nm + '، وعدد المساهمين يزيد 1. الخطوة دي مش بترجع.';
+    if (!confirm(msg)) return;
+    api('/rest/v1/rpc/confirm_contribution', { method: 'POST', body: { p_id: id } })
+      .then(function () { return Promise.all([loadContributions(), loadProjects()]); })
+      .then(function () { alert('اتأكدت المساهمة، والمشروع اتحدّث.'); })
+      .catch(function (e) { alert('مش قادر أأكد: ' + (e.message || e)); });
+  }
+
+  function rejectContribution(id) {
+    var c = contribById(id);
+    if (!c) return;
+    var reason = prompt('سبب الرفض؟ (هيوصل للمساهم)');
+    if (reason === null) return;
+    api('/rest/v1/rpc/reject_contribution', { method: 'POST', body: { p_id: id, p_reason: reason } })
+      .then(function () { return loadContributions(); })
+      .then(function () { alert('اترفضت المساهمة.'); })
+      .catch(function (e) { alert('مش قادر أرفض: ' + (e.message || e)); });
+  }
+
+  function mailContribution(id) {
+    var c = contribById(id);
+    if (!c) return;
+    var p = c.projects || {};
+    var nm = p.name || 'المشروع';
+    var code = p.code ? ('#' + p.code) : '';
+    var subject = 'تأكيد مساهمتك في ' + nm;
+    var body = 'أهلاً ' + (c.contributor_name || '') + '،\n\n' +
+      'تم تأكيد مساهمتك في مشروع ' + nm + (code ? ' (' + code + ')' : '') + '.\n' +
+      'عدد الوحدات: ' + c.units + '\n' +
+      'المبلغ: ' + Number(c.amount || 0).toLocaleString('en-US') + ' جنيه\n\n' +
+      'اللي بعده: بنبدأ تنفيذ المشروع، وهنبلغك بموعد التسليم أول ما يبقى جاهز. لو عندك أي استفسار رد على الإيميل ده.';
+    location.href = 'mailto:' + encodeURIComponent(c.user_email || '') +
+      '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
   }
 
   function renderAccounts() {

@@ -1050,7 +1050,19 @@ main#app > .st-group:first-child {
     cursor: pointer;
 }
 </style>
-<style>a[href^="tel:"]{direction:ltr;unicode-bidi:isolate;display:inline-block}</style></head>
+<style>a[href^="tel:"]{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.nd-cform{margin-top:16px;padding:16px;border:1px solid var(--nd-line);border-radius:14px;background:#fbf7f1}
+.nd-cform .nd-field{margin-top:12px}
+.nd-cform input[type=file]{width:100%;padding:10px;border:1px dashed #cdbfb1;border-radius:12px;background:#fff;font-family:inherit;font-size:14px}
+.nd-file-name{margin-top:8px;font-size:13px;color:var(--nd-accent-ink);word-break:break-all}
+.nd-transfer{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--nd-accent-soft);border:1px solid #cfe0d8}
+.nd-transfer-line{margin:6px 0 0;font-size:17px;font-weight:600;color:var(--nd-ink)}
+.nd-chip{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:#f1ece5;color:#5d534b}
+.nd-chip-pending{background:#fdf1d6;color:#7a5410}
+.nd-chip-ok{background:#e3f0e6;color:#1f5b3a}
+.nd-chip-bad{background:#f7e4e1;color:#8f2a20}
+.nd-meta-line{margin:4px 0 0;font-size:13.5px;color:var(--nd-ink2)}
+</style></head>
 <body>
 <div class="st-shell">
     <div class="nd-top">
@@ -1110,6 +1122,15 @@ main#app > .st-group:first-child {
     };
     var telHref = function (v) { return 'tel:+' + phoneDigits(v); };
     var waHref = function (v) { return 'https://wa.me/' + phoneDigits(v); };
+
+    /* وجهة التحويل: بتتحدد من الإدارة */
+    var TRANSFER = { wallet: '', account: '' };
+    var transferBlock = function () {
+        if (!TRANSFER.account) return '';
+        return '<div class="nd-transfer"><p class="nd-label">التحويل يروح على</p>' +
+            '<p class="nd-transfer-line">' + esc(TRANSFER.wallet) + ' · <span dir="ltr">' + esc(fmtPhone(TRANSFER.account)) + '</span></p>' +
+            '<p class="nd-hint">حوّل المبلغ، وصوّر إيصال التحويل، وارفعه مع المساهمة.</p></div>';
+    };
     var isUuid = function (v) {
         return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
     };
@@ -1210,6 +1231,7 @@ main#app > .st-group:first-child {
         var total = count * p.unitPrice;
         var unitsWord = count === 1 ? 'وحدة' : count === 2 ? 'وحدتين' : num(count) + ' وحدات';
         var joinLabel = count === 1 ? 'ساهم بوحدة' : count === 2 ? 'ساهم بوحدتين' : 'ساهم بـ ' + num(count) + ' وحدات';
+        var cf = (state.cform && state.cform.pid === p.id) ? state.cform : null;
         var options = [['1', 'وحدة'], ['2', 'وحدتين'], ['3', '3 وحدات']].map(function (o) {
             return '<button type="button" class="st-unit" data-units="' + o[0] + '" aria-pressed="' +
                 (String(state.unitsBy[p.id] || '1') === o[0] ? 'true' : 'false') + '">' + o[1] + '</button>';
@@ -1238,16 +1260,38 @@ main#app > .st-group:first-child {
                 '<div class="nd-total"><span class="nd-total-label">الإجمالي</span><span class="nd-total-value">' + money(total) + '</span></div>' +
                 '<div class="nd-hint">' + money(p.unitPrice) + ' للوحدة الواحدة.</div>' +
                 (isUuid(p.id)
-                    ? '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-join="1">' +
-                      (state.contributing ? 'بيتحفظ…' : joinLabel) + '</button>' +
-                      ((window.__AUTH__ && window.__AUTH__.session) ? '' : '<div class="nd-hint">محتاج تدخل الأول عشان تساهم. <a class="st-link-underline" href="#/login">دخول</a></div>')
+                    ? ((window.__AUTH__ && window.__AUTH__.session)
+                        ? (cf ? '' : '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-join="1">' + joinLabel + '</button>')
+                        : '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-join="1">' + joinLabel + '</button>' +
+                          '<div class="nd-hint">محتاج تدخل الأول عشان تساهم. <a class="st-link-underline" href="#/login">دخول</a></div>')
                     : '<div class="nd-hint">ده مثال على المنصة، مش مشروع حقيقي، فمفيش مساهمة عليه.</div>') +
+                (cf
+                    ? '<div class="nd-cform">' +
+                      '<p class="nd-label">بيانات المساهمة</p>' +
+                      (cf.error ? '<div class="nd-error nd-error-block" role="alert">' + esc(cf.error) + '</div>' : '') +
+                      '<div class="nd-field"><label class="nd-label" for="cf-name">الاسم</label>' +
+                      '<input id="cf-name" data-cfield="name" type="text" value="' + esc(cf.name) + '" placeholder="اسمك"></div>' +
+                      '<div class="nd-field"><label class="nd-label" for="cf-phone">رقم الموبايل</label>' +
+                      '<input id="cf-phone" data-cfield="phone" type="tel" inputmode="tel" value="' + esc(cf.phone) + '" placeholder="01xxxxxxxxx"></div>' +
+                      '<div class="nd-field"><label class="nd-label" for="cf-units">عدد الوحدات</label>' +
+                      '<input id="cf-units" data-cfield="units" type="number" inputmode="numeric" min="1" value="' + esc(String(cf.units)) + '"></div>' +
+                      '<div class="nd-field"><label class="nd-label" for="cf-receipt">صورة إيصال التحويل</label>' +
+                      '<input id="cf-receipt" type="file" accept="image/*">' +
+                      '<div class="nd-hint">لازم ترفع صورة الإيصال، من غيرها المساهمة مش بتتسجل.</div>' +
+                      (cf.fileName ? '<div class="nd-file-name">' + esc(cf.fileName) + '</div>' : '') +
+                      '</div>' +
+                      transferBlock() +
+                      '<div class="nd-actions" style="margin-top:14px">' +
+                      '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-csubmit="1">' + (cf.busy ? 'بيتحفظ…' : 'تأكيد المساهمة') + '</button>' +
+                      '<button type="button" class="nd-btn" data-ccancel="1">إلغاء</button>' +
+                      '</div></div>'
+                    : '') +
                 (state.contribute && state.contribute.pid === p.id
                     ? (state.contribute.error
                         ? '<div class="nd-error nd-error-block" role="alert">مش اتحفظت المساهمة: ' + esc(state.contribute.error) + '</div>'
                         : '<div class="nd-done" role="status"><div class="nd-done-title">اتسجلت مساهمتك</div>' +
                           '<p>' + num(state.contribute.units) + ' وحدة من ' + p.name + ' بإجمالي ' + money(state.contribute.amount) + '.</p>' +
-                          '<p class="nd-muted">دي مساهمة محجوزة، مفيش دفع حقيقي لسه. هتلاقيها في <a class="st-link-underline" href="#/account">حسابي</a>.</p></div>')
+                          '<p class="nd-muted">حالتها دلوقتي <b>في انتظار التأكيد</b>. أرقام المشروع مش بتتغير غير لما الإدارة تراجع إيصال التحويل وتأكد المساهمة. هتلاقيها في <a class="st-link-underline" href="#/account">حسابي</a>.</p></div>')
                     : '') +
                 '</div>') +
             group('الرجوع', 'مشاريع تانية', '<a class="st-link-underline" href="#/projects">كل المشاريع</a>');
@@ -1964,6 +2008,12 @@ main#app > .st-group:first-child {
     }
 
     var SUB_STATUS = { new: 'قيد المراجعة', read: 'اتقرأ', published: 'اتنشر', rejected: 'مرفوض' };
+    var CONTRIB_STATUS = {
+        pledged: { label: 'في انتظار التأكيد', cls: 'nd-chip-pending' },
+        confirmed: { label: 'مؤكدة', cls: 'nd-chip-ok' },
+        rejected: { label: 'مرفوضة', cls: 'nd-chip-bad' },
+        cancelled: { label: 'ملغية', cls: 'nd-chip-bad' }
+    };
 
     function accountPage() {
         if (!AUTH.session) {
@@ -1996,7 +2046,7 @@ main#app > .st-group:first-child {
             var box = document.getElementById('acct-subs');
             if (box) box.innerHTML = '<div class="nd-error" role="alert">مش قادر أجيب طلباتك: ' + esc(e.message) + '</div>';
         });
-        authFetch('/rest/v1/contributions?select=*,projects(name)&order=created_at.desc').then(function (rows) {
+        authFetch('/rest/v1/contributions?select=*,projects(name,code)&order=created_at.desc').then(function (rows) {
             var box = document.getElementById('acct-contribs');
             if (!box) return;
             box.innerHTML = group('مساهماتي', 'الوحدات اللي حجزتها',
@@ -2004,8 +2054,12 @@ main#app > .st-group:first-child {
                     ? '<p class="st-p">مفيش مساهمات لسه. <a class="st-link-underline" href="#/projects">شوف المشاريع</a></p>'
                     : '<ul class="nd-list">' + rows.map(function (r) {
                         var nm = (r.projects && r.projects.name) || 'مشروع';
-                        return '<li>' + num(r.units) + ' وحدة من ' + esc(nm) + ' · ' + money(r.amount) +
-                            ' · ' + esc(new Date(r.created_at).toLocaleDateString('ar-EG')) + '</li>';
+                        var code = (r.projects && r.projects.code) ? '#' + r.projects.code + ' · ' : '';
+                        var st = CONTRIB_STATUS[r.status] || { label: r.status, cls: '' };
+                        return '<li>' + esc(code) + esc(nm) + ' · ' + num(r.units) + ' وحدة · ' + money(r.amount) +
+                            ' <span class="nd-chip ' + st.cls + '">' + esc(st.label) + '</span>' +
+                            '<div class="nd-meta-line">' + esc(new Date(r.created_at).toLocaleDateString('ar-EG')) +
+                            (r.status === 'rejected' && r.reject_reason ? ' · السبب: ' + esc(r.reject_reason) : '') + '</div></li>';
                     }).join('') + '</ul>');
         }).catch(function (e) {
             var box = document.getElementById('acct-contribs');
@@ -2013,32 +2067,116 @@ main#app > .st-group:first-child {
         });
     }
 
-    function contribute() {
-        var p = null;
-        for (var i = 0; i < D.projects.length; i++) if (D.projects[i].id === state.pid) p = D.projects[i];
+    function projectById(id) {
+        for (var i = 0; i < D.projects.length; i++) if (D.projects[i].id === id) return D.projects[i];
+        return null;
+    }
+
+    function openContributionForm() {
+        var p = projectById(state.pid);
         if (!p) return;
         if (!AUTH.session) {
             state.authNext = '/projects/' + p.id;
             location.hash = '#/login';
             return;
         }
-        var units = Number(state.unitsBy[p.id] || '1');
-        state.contributing = true;
         state.contribute = null;
+        state.cform = {
+            pid: p.id,
+            units: Number(state.unitsBy[p.id] || '1'),
+            name: '',
+            phone: '',
+            file: null,
+            fileName: '',
+            error: '',
+            busy: false
+        };
         render();
-        authFetch('/rest/v1/contributions', {
-            method: 'POST',
-            headers: { 'Prefer': 'return=minimal' },
-            body: { project_id: p.id, units: units, amount: units * p.unitPrice }
+        var el = document.getElementById('cf-name');
+        if (el) el.focus();
+    }
+
+    function uidFromToken(tok) {
+        try {
+            var part = String(tok || '').split('.')[1] || '';
+            var pad = part.replace(/-/g, '+').replace(/_/g, '/');
+            while (pad.length % 4) pad += '=';
+            return JSON.parse(atob(pad)).sub || '';
+        } catch (e) { return ''; }
+    }
+
+    function uploadReceipt(file) {
+        var stamp = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+        return authToken().then(function (tok) {
+            var uid = uidFromToken(tok);
+            if (!uid) throw new Error('الجلسة انتهت، ادخل تاني.');
+            return compressImage(file).then(function (c) {
+                var body, type, ext;
+                if (c) {
+                    body = c.blob; type = c.type; ext = 'jpg';
+                } else {
+                    if (file.size > 8 * 1024 * 1024) throw new Error('الصورة أكبر من 8 ميجا.');
+                    if (!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(file.type)) throw new Error('الصيغة دي مش مدعومة.');
+                    body = file; type = file.type; ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+                }
+                var path = 'receipts/' + uid + '/' + stamp + '.' + ext;
+                return fetch(SB.url + '/storage/v1/object/' + path, {
+                    method: 'POST',
+                    headers: { 'apikey': SB.key, 'Authorization': 'Bearer ' + tok, 'Content-Type': type },
+                    body: body
+                }).then(function (r) {
+                    if (!r.ok) {
+                        return r.text().then(function (x) {
+                            throw new Error('رفع الإيصال فشل (' + r.status + '). ' + (x || '').slice(0, 120));
+                        });
+                    }
+                    return path;
+                });
+            });
+        });
+    }
+
+    function submitContribution() {
+        var cf = state.cform;
+        if (!cf || cf.busy) return;
+        var p = projectById(cf.pid);
+        if (!p) return;
+        var units = Number(cf.units);
+        var name = String(cf.name || '').trim();
+        var digits = phoneDigits(cf.phone);
+        var err = '';
+        if (name.length < 2) err = 'اكتب اسمك.';
+        else if (!/^20[0-9]{10}$/.test(digits)) err = 'رقم الموبايل مش صح، اكتبه 01xxxxxxxxx.';
+        else if (!(units >= 1)) err = 'عدد الوحدات لازم يكون 1 على الأقل.';
+        else if (!cf.file) err = 'لازم ترفع صورة إيصال التحويل.';
+        if (err) { cf.error = err; render(); return; }
+        cf.busy = true; cf.error = '';
+        render();
+        var file = cf.file;
+        uploadReceipt(file).then(function (path) {
+            return authFetch('/rest/v1/contributions', {
+                method: 'POST',
+                headers: { 'Prefer': 'return=minimal' },
+                body: {
+                    project_id: p.id,
+                    units: units,
+                    amount: units * p.unitPrice,
+                    contributor_name: name,
+                    phone: digits,
+                    receipt_path: path
+                }
+            });
         }).then(function () {
-            state.contributing = false;
+            state.cform = null;
             state.contribute = { pid: p.id, units: units, amount: units * p.unitPrice };
             render();
             revealDone();
         }).catch(function (e) {
-            state.contributing = false;
-            state.contribute = { pid: p.id, error: e.message || 'مش اتحفظ.' };
-            render();
+            if (state.cform) {
+                state.cform.busy = false;
+                state.cform.error = e.message || 'مش اتحفظ.';
+                render();
+            }
         });
     }
 
@@ -2138,6 +2276,13 @@ main#app > .st-group:first-child {
     }
 
     document.addEventListener('input', function (ev) {
+        if (ev.target && ev.target.getAttribute && ev.target.getAttribute('data-cfield')) {
+            if (state.cform) {
+                state.cform[ev.target.getAttribute('data-cfield')] = ev.target.value;
+                state.cform.error = '';
+            }
+            return;
+        }
         var k = formKey(ev.target);
         if (!k) return;
         var store = k === 'p' ? state.pf : state.cf;
@@ -2146,6 +2291,23 @@ main#app > .st-group:first-child {
     });
 
     document.addEventListener('change', function (ev) {
+        if (ev.target && ev.target.id === 'cf-receipt') {
+            if (state.cform) {
+                var rf = ev.target.files && ev.target.files[0];
+                state.cform.file = rf || null;
+                state.cform.fileName = rf ? rf.name : '';
+                var box = ev.target.parentNode;
+                var note = box ? box.querySelector('.nd-file-name') : null;
+                if (note && rf) note.textContent = rf.name;
+                else if (rf && box) {
+                    var d = document.createElement('div');
+                    d.className = 'nd-file-name';
+                    d.textContent = rf.name;
+                    box.appendChild(d);
+                }
+            }
+            return;
+        }
         if (ev.target && ev.target.getAttribute && ev.target.getAttribute('data-photos')) {
             handlePhotos(ev.target.files);
             return;
@@ -2183,14 +2345,19 @@ main#app > .st-group:first-child {
             render();
             return;
         }
-        var t = ev.target.closest ? ev.target.closest('[data-units],[data-join],[data-submit],[data-auth]') : null;
+        var t = ev.target.closest ? ev.target.closest('[data-units],[data-join],[data-csubmit],[data-ccancel],[data-submit],[data-auth]') : null;
         if (!t) return;
         if (t.hasAttribute('data-units')) {
             state.unitsBy[state.pid] = t.getAttribute('data-units');
             state.joined = false;
             render();
         } else if (t.hasAttribute('data-join')) {
-            contribute();
+            openContributionForm();
+        } else if (t.hasAttribute('data-csubmit')) {
+            submitContribution();
+        } else if (t.hasAttribute('data-ccancel')) {
+            state.cform = null;
+            render();
         } else if (t.getAttribute('data-auth') === 'out') {
             authClear();
             location.hash = '#/';

@@ -327,7 +327,10 @@ body {
 
 .nd-form input,
 .nd-form select,
-.nd-form textarea {
+.nd-form textarea,
+.nd-cform input,
+.nd-cform select,
+.nd-cform textarea {
     width: 100%;
     min-width: 0;
     max-width: 100%;
@@ -344,12 +347,15 @@ body {
 }
 
 .nd-form input[type='number'],
-.nd-form input[type='tel'] {
+.nd-form input[type='tel'],
+.nd-cform input[type='number'],
+.nd-cform input[type='tel'] {
     direction: ltr;
     text-align: right;
 }
 
-.nd-form input[type='email'] {
+.nd-form input[type='email'],
+.nd-cform input[type='email'] {
     direction: ltr;
     text-align: right;
 }
@@ -361,7 +367,10 @@ body {
 
 .nd-form input:focus,
 .nd-form select:focus,
-.nd-form textarea:focus {
+.nd-form textarea:focus,
+.nd-cform input:focus,
+.nd-cform select:focus,
+.nd-cform textarea:focus {
     outline: 2px solid var(--nd-accent);
     outline-offset: 1px;
     border-color: var(--nd-accent);
@@ -370,7 +379,10 @@ body {
 /* Keep a focused field clear of the on-screen keyboard when the page scrolls it into view. */
 .nd-form input,
 .nd-form select,
-.nd-form textarea {
+.nd-form textarea,
+.nd-cform input,
+.nd-cform select,
+.nd-cform textarea {
     scroll-margin-block: 24px 96px;
 }
 
@@ -891,7 +903,10 @@ main#app > .st-group:first-child {
 
 .nd-form input,
 .nd-form select,
-.nd-form textarea {
+.nd-form textarea,
+.nd-cform input,
+.nd-cform select,
+.nd-cform textarea {
     min-height: 50px;
     transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -1070,7 +1085,7 @@ main#app > .st-group:first-child {
 .nd-pick-btn{display:inline-block;padding:11px 20px;border-radius:999px;background:var(--nd-accent-soft);border:1px solid #cfe0d8;color:var(--nd-accent-ink);font-weight:600;font-size:14px}
 .nd-pick:focus-within .nd-pick-btn{outline:2px solid var(--nd-accent);outline-offset:2px}
 .nd-pick-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.nd-form .nd-pick-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;min-height:0}
+.nd-form .nd-pick-input,.nd-cform .nd-pick-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;min-height:0}
 .nd-pick-preview{display:flex;align-items:center;gap:10px;margin-top:10px}
 .nd-pick-preview img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--nd-line);background:#fff}
 .nd-pick-name{font-size:13px;color:var(--nd-accent-ink);word-break:break-all}

@@ -953,7 +953,7 @@ main#app > .st-group:first-child {
                 (isUuid(p.id)
                     ? '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-join="1">' +
                       (state.contributing ? 'بيتحفظ…' : joinLabel) + '</button>' +
-                      (AUTH.session ? '' : '<div class="nd-hint">محتاج تدخل الأول عشان تساهم. <a class="st-link-underline" href="#/login">دخول</a></div>')
+                      ((window.__AUTH__ && window.__AUTH__.session) ? '' : '<div class="nd-hint">محتاج تدخل الأول عشان تساهم. <a class="st-link-underline" href="#/login">دخول</a></div>')
                     : '<div class="nd-hint">ده مثال على المنصة، مش مشروع حقيقي، فمفيش مساهمة عليه.</div>') +
                 (state.contribute && state.contribute.pid === p.id
                     ? (state.contribute.error
@@ -1097,6 +1097,7 @@ main#app > .st-group:first-child {
     /* ---------- accounts ---------- */
 
     var AUTH = { session: null, user: null };
+    window.__AUTH__ = AUTH;
 
     function authSave(j) {
         if (!j || !j.access_token) { authClear(); return; }

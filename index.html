@@ -764,22 +764,18 @@ main#app > .st-group:first-child {
     .nd-nav {
         order: 3;
         flex: 1 0 100%;
+        flex-wrap: wrap;
         justify-content: flex-start;
-        gap: 2px 12px;
-        margin-inline: -18px;
-        padding-inline: 18px;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-    }
-
-    .nd-nav::-webkit-scrollbar {
-        display: none;
+        gap: 0 16px;
+        margin-inline: 0;
+        padding-inline: 0;
+        overflow: visible;
     }
 
     .nd-nav a {
         min-height: 44px;
-        padding: 0 2px;
+        padding: 0;
+        white-space: nowrap;
     }
 }
 

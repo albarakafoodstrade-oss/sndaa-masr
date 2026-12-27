@@ -1062,6 +1062,11 @@ main#app > .st-group:first-child {
 .nd-chip-ok{background:#e3f0e6;color:#1f5b3a}
 .nd-chip-bad{background:#f7e4e1;color:#8f2a20}
 .nd-meta-line{margin:4px 0 0;font-size:13.5px;color:var(--nd-ink2)}
+.nd-rules{margin:10px 0 0;padding-inline-start:20px;font-size:15px;line-height:1.9}
+.nd-rules li{margin:0 0 6px}
+.nd-paybox{margin-top:8px;padding:14px;border:1px solid var(--nd-line);border-radius:12px;background:#fff}
+.nd-pay-amount{font-family:var(--ds-font-display);font-size:22px;font-weight:600;color:var(--nd-accent-ink);margin-bottom:4px}
+.nd-paybox input[type=file]{width:100%;margin-top:10px;padding:10px;border:1px dashed #cdbfb1;border-radius:12px;background:#fff;font-family:inherit;font-size:14px}
 </style></head>
 <body>
 <div class="st-shell">
@@ -1140,6 +1145,7 @@ main#app > .st-group:first-child {
     };
 
     var state = {
+        pay: { file: null, name: '' },
         unitsBy: {},
         pid: '',
         joined: false,
@@ -1701,6 +1707,7 @@ main#app > .st-group:first-child {
         state.sending = true;
         state.sendError = '';
         render();
+        var payFile = state.pay && state.pay.file;
         var body = {
             name: f.name.trim(),
             owner: f.owner.trim(),
@@ -1716,12 +1723,16 @@ main#app > .st-group:first-child {
             phone: phoneDigits(f.phone),
             email: f.email.trim(),
             notes: f.notes.trim(),
-            photo_urls: state.photos.filter(function (p) { return p.url; }).map(function (p) { return p.url; })
+            photo_urls: state.photos.filter(function (p) { return p.url; }).map(function (p) { return p.url; }),
+            first_unit_amount: Number(f.unitPrice) || 0
         };
-        authFetch('/rest/v1/submissions', {
-            method: 'POST',
-            headers: { 'Prefer': 'return=minimal' },
-            body: body
+        uploadReceipt(payFile).then(function (payPath) {
+            body.first_unit_receipt = payPath;
+            return authFetch('/rest/v1/submissions', {
+                method: 'POST',
+                headers: { 'Prefer': 'return=minimal' },
+                body: body
+            });
         }).then(function () {
             state.sending = false;
             state.sent = {
@@ -1729,9 +1740,10 @@ main#app > .st-group:first-child {
                 capital: body.amount_needed, unitPrice: body.unit_price,
                 collectDays: body.collect_days, firstUnit: body.first_unit_days,
                 allUnits: body.all_units_days, phone: body.phone,
-                photos: body.photo_urls
+                photos: body.photo_urls, payAmount: body.first_unit_amount
             };
             state.psent = true;
+            state.pay = { file: null, name: '' };
             state.pf = { name: '', owner: '', city: '', sector: '', capital: '', unitPrice: '', details: '', collectDays: '', firstUnit: '', allUnits: '', contactName: '', phone: '', email: '', notes: '' };
             state.photos = [];
             render();
@@ -1760,6 +1772,7 @@ main#app > .st-group:first-child {
         var unitPrice = Number(f.unitPrice);
         if (!String(f.unitPrice).trim() || isNaN(unitPrice) || unitPrice <= 0) e.unitPrice = 'اكتب سعر الوحدة بالأرقام، أكبر من صفر.';
         else if (!isNaN(capital) && capital >= 50000 && unitPrice > capital) e.unitPrice = 'سعر الوحدة أكبر من المبلغ المطلوب كله.';
+        if (!state.pay || !state.pay.file) e.pay = 'ارفع صورة إيصال دفع حساب أول قطعة. المشروع مش بيتسجل من غيرها.';
         if (f.details.trim().length < 30) e.details = 'اكتب 30 حرف على الأقل عن المنتج وطريقة التصنيع.';
         var collect = Number(f.collectDays);
         if (!String(f.collectDays).trim() || isNaN(collect)) e.collectDays = 'اكتب مدة التجميع بالأيام.';
@@ -1803,6 +1816,12 @@ main#app > .st-group:first-child {
         return header('سجّل مشروعك', 'المراجعة قبل النشر',
             'املا البيانات، والمنصة بتراجع الطلب قبل ما المشروع ينشر. المراجعة بتشوف التكلفة والكميات ومدة التصنيع.') +
             '<div class="nd-form">' +
+            '<div class="st-callout"><b>قبل ما تبدأ</b>' +
+            '<ul class="nd-rules">' +
+            '<li>صاحب المشروع بيدفع حساب أول قطعة قبل ما المشروع ينزل على المنصة.</li>' +
+            '<li>المنصة بتراجع المشروع وتبعتلك إيميل بالقبول، وبعد القبول بيتم التحويل.</li>' +
+            '<li>لو المشروع ما اكتملش، بيتسترد تمن أول قطعة بعد ما المدة تخلص.</li>' +
+            '</ul></div>' +
             field('p-name', 'اسم المشروع', '', e.name, input('p-name', 'name', 'text', f.name, 'مثال: طقم سفرة من خشب الزان', e.name)) +
             field('p-owner', 'صاحب المشروع أو الورشة', '', e.owner, input('p-owner', 'owner', 'text', f.owner, 'مثال: ورشة عبد الرحمن للنجارة', e.owner)) +
             '<div class="nd-grid2">' +
@@ -1814,6 +1833,14 @@ main#app > .st-group:first-child {
             field('p-unit', 'سعر الوحدة',
                 unitCount > 0 ? 'بكده المشروع بيبيع ' + num(unitCount) + ' وحدة عشان يوصل للمبلغ.' : 'المساهم بياخد وحدة أو اتنين أو تلاتة بالتمن ده.',
                 e.unitPrice, input('p-unit', 'unitPrice', 'number', f.unitPrice, '4500', e.unitPrice)) +
+            field('p-pay', 'حساب أول قطعة', 'لازم ترفع صورة إيصال التحويل عشان الطلب يتسجل.', e.pay,
+                '<div class="nd-paybox">' +
+                '<div class="nd-pay-amount" id="p-pay-amount">' + (unitPrice > 0 ? money(unitPrice) : '—') + '</div>' +
+                '<div class="nd-hint">ده حساب أول قطعة، وبيتحدد من سعر الوحدة اللي كتبته فوق.</div>' +
+                '<input id="p-pay" class="nd-file" type="file" accept="image/*">' +
+                (state.pay.name ? '<div class="nd-file-name">' + esc(state.pay.name) + '</div>' : '') +
+                '</div>') +
+            transferBlock() +
             field('p-details', 'تفاصيل المشروع', 'المنتج، المواد، طريقة التصنيع، والكمية اللي تقدر تنتجها.', e.details,
                 '<textarea id="p-details" data-field="details" placeholder="اكتب عن المنتج، المواد الخام، ومين اللي بيصنّعه." aria-invalid="' +
                 (e.details ? 'true' : 'false') + '">' + esc(f.details) + '</textarea>') +
@@ -1846,7 +1873,8 @@ main#app > .st-group:first-child {
                 '<li>المبلغ: ' + money(Number(state.sent.capital)) + ' · الوحدة: ' + money(Number(state.sent.unitPrice)) + ' · عدد الوحدات ' + num(unitCountOf(state.sent)) + '</li>' +
                 '<li>التجميع: ' + days(Number(state.sent.collectDays)) + '</li>' +
                 '<li>التسليم: أول وحدة بعد ' + days(Number(state.sent.firstUnit)) + '، وكل الوحدات بعد ' + days(Number(state.sent.allUnits)) + ' من التحصيل</li>' +
-                '<li>الصور: ' + num((state.sent.photos || []).length) + '</li></ul>' +
+                '<li>الصور: ' + num((state.sent.photos || []).length) + '</li>' +
+                '<li>حساب أول قطعة: ' + money(Number(state.sent.payAmount || 0)) + ' — الإيصال مرفوع</li></ul>' +
                 '<p class="nd-muted">المنصة بتراجع الطلب وبترد عليك على <a class="st-link-underline" href="' + telHref(state.sent.phone) + '">' + esc(fmtPhone(state.sent.phone)) + '</a>.</p></div>' : '') +
             '</div>';
     }
@@ -1875,6 +1903,12 @@ main#app > .st-group:first-child {
                 'المشروع بيقفل التجميع في آخر مدة التجميع اللي حددها.',
                 'بعد التحصيل، صاحب المشروع بيصنّع ويسلّم، والمنصة بتتابع التنفيذ.'
             ])) +
+            group('القواعد', 'قواعد المنصة',
+                '<ol class="nd-rules">' +
+                '<li>صاحب المشروع لازم يدفع حساب أول قطعة قبل ما المشروع ينزل على المنصة.</li>' +
+                '<li>المنصة بتراجع المشروع وتبعتله إيميل بالقبول، وبعد القبول بيتم التحويل.</li>' +
+                '<li>لو المشروع ما اكتملش، بيتسترد تمن أول قطعة بعد ما المدة تخلص.</li>' +
+                '</ol>') +
             group('المراجعة', 'قبل النشر',
                 '<p class="st-p">كل طلب بيتشاف قبل ما المشروع ينشر: التكلفة والكميات، سعر الوحدة، مدة التصنيع، ومدة التسليم اللي وعد بيها صاحب المشروع. المشروع اللي أرقامه مش متماسكة مش بينشر.</p>') +
             group('الوعود', 'لو حصلت مشكلة',
@@ -2286,11 +2320,34 @@ main#app > .st-group:first-child {
         var k = formKey(ev.target);
         if (!k) return;
         var store = k === 'p' ? state.pf : state.cf;
-        store[ev.target.getAttribute('data-field')] = ev.target.value;
+        var fieldName = ev.target.getAttribute('data-field');
+        store[fieldName] = ev.target.value;
         clearFieldError(ev.target, k);
+        if (k === 'p' && fieldName === 'unitPrice') {
+            var amountEl = document.getElementById('p-pay-amount');
+            if (amountEl) {
+                var price = Number(ev.target.value);
+                amountEl.textContent = price > 0 ? money(price) : '—';
+            }
+        }
     });
 
     document.addEventListener('change', function (ev) {
+        if (ev.target && ev.target.id === 'p-pay') {
+            var payF = ev.target.files && ev.target.files[0];
+            state.pay = { file: payF || null, name: payF ? payF.name : '' };
+            if (state.pe && state.pe.pay) state.pe.pay = '';
+            var payBox = ev.target.parentNode;
+            var payNote = payBox ? payBox.querySelector('.nd-file-name') : null;
+            if (payNote && payF) payNote.textContent = payF.name;
+            else if (payF && payBox) {
+                var pd = document.createElement('div');
+                pd.className = 'nd-file-name';
+                pd.textContent = payF.name;
+                payBox.appendChild(pd);
+            }
+            return;
+        }
         if (ev.target && ev.target.id === 'cf-receipt') {
             if (state.cform) {
                 var rf = ev.target.files && ev.target.files[0];

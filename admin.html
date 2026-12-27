@@ -235,6 +235,12 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
 (function () {
   'use strict';
   var SB_URL = 'https://iowmhytbpwgxtdnwmroi.supabase.co';
+  /* وجهة التحويل: نفس القيمة اللي في index.html */
+  var TRANSFER = { wallet: '', account: '' };
+  function transferText() {
+    if (!TRANSFER.account) return '';
+    return TRANSFER.wallet + ' · ' + fmtPhone(TRANSFER.account);
+  }
   var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlvd21oeXRicHdneHRkbndtcm9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyNDMxNTMsImV4cCI6MjExMzgxOTE1M30.qijfkHeVR_bqiC-k8kgZtV6FKnGCQFdHFbNCLGnnVsk';
   var SECTORS = ["الأثاث والخشب","النسيج والسجاد","الأغذية والمحفوظات","الجلود والأحذية","الملابس والموضة","الحرف اليدوية","الأدوات المنزلية","مستحضرات التجميل والعناية","الصناعات المعدنية","مواد البناء","التعبئة والتغليف","الإلكترونيات","مستلزمات الأطفال","الزراعة والمنتجات الزراعية","الرياضة واللياقة"];
   var GOVS = ["القاهرة","الجيزة","الإسكندرية","دمياط","الدقهلية","الشرقية","القليوبية","كفر الشيخ","الغربية","المنوفية","البحيرة","الإسماعيلية","بورسعيد","السويس","شمال سيناء","جنوب سيناء","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","البحر الأحمر","الوادي الجديد","مطروح"];
@@ -626,6 +632,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
 
   function renderSubmissions() {
     var el = $('subList');
+    setTimeout(signReceipts, 0);
     var fresh = submissions.filter(function (s) { return s.status === 'new'; }).length;
     var badge = $('subBadge');
     if (fresh) { badge.textContent = String(fresh); badge.classList.remove('ad-hidden'); }
@@ -645,18 +652,27 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
         '<div class="ad-meta" style="margin-top:6px">' + esc(s.description) + '</div>' +
         (s.notes ? '<div class="ad-meta" style="margin-top:6px">ملاحظات: ' + esc(s.notes) + '</div>' : '') +
         (photos ? '<div class="ad-photos">' + photos + '</div>' : '') +
+        '<div class="ad-meta" style="margin-top:8px">حساب أول قطعة: ' + (s.first_unit_amount ? money(s.first_unit_amount) : '—') + '</div>' +
+        (s.first_unit_receipt
+          ? '<div class="ad-photos" data-receipt="' + esc(s.first_unit_receipt) + '"><a href="#" target="_blank" rel="noopener"><img alt="إيصال أول قطعة" src=""></a></div>'
+          : '<div class="ad-meta">مفيش إيصال لأول قطعة</div>') +
+        (s.reject_reason ? '<div class="ad-meta">سبب الرفض: ' + esc(s.reject_reason) + '</div>' : '') +
         '<div class="ad-meta" style="margin-top:8px">' + esc(new Date(s.created_at).toLocaleString('ar-EG')) + '</div>' +
         '<div class="ad-row" style="margin-top:10px">' +
         '<button class="ad-btn ad-btn-sm ad-btn-primary" data-make="' + s.id + '">حوّله لمشروع</button>' +
-        '<button class="ad-btn ad-btn-sm ad-btn-danger" data-reject="' + s.id + '">رفض</button>' +
+        '<button class="ad-btn ad-btn-sm" data-acc="' + s.id + '">ابعت إيميل القبول</button>' +
+        (s.status !== 'rejected' ? '<button class="ad-btn ad-btn-sm ad-btn-danger" data-rejx="' + s.id + '">ابعت إيميل رفض</button>' : '') +
         (s.status === 'new' ? '<button class="ad-btn ad-btn-sm" data-read="' + s.id + '">علّمه مقروء</button>' : '') +
         '</div></li>';
     }).join('') + '</ul>';
     Array.prototype.forEach.call(el.querySelectorAll('[data-make]'), function (b) {
       b.onclick = function () { makeFromSubmission(b.getAttribute('data-make')); };
     });
-    Array.prototype.forEach.call(el.querySelectorAll('[data-reject]'), function (b) {
-      b.onclick = function () { setSubmissionStatus(b.getAttribute('data-reject'), 'rejected'); };
+    Array.prototype.forEach.call(el.querySelectorAll('[data-acc]'), function (b) {
+      b.onclick = function () { mailAccept(b.getAttribute('data-acc')); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-rejx]'), function (b) {
+      b.onclick = function () { mailReject(b.getAttribute('data-rejx')); };
     });
     Array.prototype.forEach.call(el.querySelectorAll('[data-read]'), function (b) {
       b.onclick = function () { setSubmissionStatus(b.getAttribute('data-read'), 'read'); };
@@ -823,10 +839,51 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
       .catch(function (e) { alert('مش اتحذف: ' + e.message); });
   }
 
-  function setSubmissionStatus(id, status) {
-    api('/rest/v1/submissions?id=eq.' + id, { method: 'PATCH', body: { status: status }, headers: { 'Prefer': 'return=minimal' } })
+  function setSubmissionStatus(id, status, reason) {
+    var patch = { status: status };
+    if (typeof reason === 'string') patch.reject_reason = reason || null;
+    api('/rest/v1/submissions?id=eq.' + id, { method: 'PATCH', body: patch, headers: { 'Prefer': 'return=minimal' } })
       .then(loadSubmissions)
       .catch(function (e) { alert('مش اتعمل: ' + e.message); });
+  }
+
+  function subById(id) {
+    return submissions.filter(function (x) { return x.id === id; })[0];
+  }
+
+  function mailAccept(id) {
+    var s = subById(id);
+    if (!s) return;
+    if (!s.email) { alert('الطلب ده مفيهوش إيميل، مفيش طريقة نبعتله. اطلب منه يبعت الإيميل الأول.'); return; }
+    var amount = Number(s.first_unit_amount || s.unit_price || 0);
+    var dest = transferText();
+    var subject = 'قبول مشروعك: ' + s.name;
+    var body = 'أهلاً ' + (s.contact_name || '') + '،' + '\n\n' +
+      'مشروعك «' + s.name + '» اتقبل في مراجعة المنصة.' + '\n' +
+      'عشان المشروع ينزل على المنصة ويبدأ التجميع، حوّل حساب أول قطعة (' + amount.toLocaleString('en-US') + ' جنيه)' +
+      (dest ? ' على ' + dest : '') + ' وابعتلنا صورة التحويل.' + '\n' +
+      'بعد ما نتأكد من التحويل، المشروع بيتنشر وبيبدأ التجميع.' + '\n\n' +
+      'أي استفسار، رد على الإيميل ده.';
+    location.href = 'mailto:' + encodeURIComponent(s.email) +
+      '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  }
+
+  function mailReject(id) {
+    var s = subById(id);
+    if (!s) return;
+    var reason = prompt('سبب الرفض؟ (هيوصل لصاحب المشروع)');
+    if (reason === null) return;
+    reason = String(reason).trim();
+    if (!reason) { alert('اكتب سبب الرفض عشان صاحب المشروع يفهم.'); return; }
+    setSubmissionStatus(id, 'rejected', reason);
+    if (!s.email) { alert('اترفض، بس مفيش إيميل للطلب فمفيش رسالة تتبعت.'); return; }
+    var subject = 'مشروعك: ' + s.name;
+    var body = 'أهلاً ' + (s.contact_name || '') + '،' + '\n\n' +
+      'مشروعك «' + s.name + '» ما اتقبلش في المراجعة.' + '\n' +
+      'السبب: ' + reason + '\n\n' +
+      'لو تحب تعدّل وتقدمه تاني، رد على الإيميل ده وهنساعدك.';
+    location.href = 'mailto:' + encodeURIComponent(s.email) +
+      '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
   }
 
   function makeFromSubmission(id) {

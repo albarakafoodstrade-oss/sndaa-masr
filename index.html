@@ -823,6 +823,9 @@ main#app > .st-group:first-child {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
         });
     };
+    var isUuid = function (v) {
+        return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
+    };
     var byId = function (id) {
         for (var i = 0; i < D.projects.length; i++) if (D.projects[i].id === id) return D.projects[i];
         return null;

@@ -358,6 +358,13 @@ body {
     border-color: var(--nd-accent);
 }
 
+/* Keep a focused field clear of the on-screen keyboard when the page scrolls it into view. */
+.nd-form input,
+.nd-form select,
+.nd-form textarea {
+    scroll-margin-block: 24px 96px;
+}
+
 .nd-form [aria-invalid='true'] {
     border-color: var(--nd-error);
 }
@@ -861,6 +868,96 @@ main#app > .st-group:first-child {
             }).join('') + '</select>';
     }
 
+    /* ---------- focused field must stay above the on-screen keyboard ---------- */
+
+    var lastRoute = null;
+
+    function fieldBox(el) {
+        var n = el;
+        while (n && n.nodeType === 1) {
+            if (String(n.className || '').indexOf('nd-field') !== -1) return n;
+            n = n.parentNode;
+        }
+        return null;
+    }
+
+    /* Clear one field's error in place. No re-render: the input keeps focus, the caret and the scroll. */
+    function clearFieldError(el, k) {
+        var key = el.getAttribute('data-field');
+        var errs = k === 'p' ? state.pe : state.ce;
+        if (!key || !errs[key]) return;
+        delete errs[key];
+        el.setAttribute('aria-invalid', 'false');
+        var box = fieldBox(el);
+        if (box) {
+            var marks = box.querySelectorAll('.nd-error');
+            for (var i = 0; i < marks.length; i++) marks[i].parentNode.removeChild(marks[i]);
+        }
+        var block = document.querySelector('.nd-error-block[data-errblock="' + k + '"]');
+        if (block) {
+            var left = Object.keys(errs).length;
+            if (left) block.textContent = 'فيه ' + num(left) + ' خانة محتاجة تصحيح قبل ما الطلب يتبعت.';
+            else block.parentNode.removeChild(block);
+        }
+    }
+
+    function keyboardOpen() {
+        var vv = window.visualViewport;
+        return !!(vv && vv.height < window.innerHeight - 100);
+    }
+
+    function visibleBand() {
+        var vv = window.visualViewport;
+        if (!vv) return { top: 0, bottom: window.innerHeight };
+        return { top: vv.offsetTop, bottom: vv.offsetTop + vv.height };
+    }
+
+    function isEditable(el) {
+        if (!el || el.nodeType !== 1) return false;
+        var tag = el.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return false;
+        return !!(el.closest && el.closest('.nd-form'));
+    }
+
+    function keepFocusedInView() {
+        var el = document.activeElement;
+        if (!isEditable(el)) return;
+        var band = visibleBand();
+        var r = el.getBoundingClientRect();
+        if (r.top >= band.top + 12 && r.bottom <= band.bottom - 12) return;
+        el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+
+    function focusFirstInvalid(k) {
+        var errs = k === 'p' ? state.pe : state.ce;
+        var keys = Object.keys(errs);
+        if (!keys.length) return;
+        var el = document.querySelector('.nd-form [data-field="' + keys[0] + '"]');
+        if (!el) return;
+        try { el.focus({ preventScroll: true }); } catch (err) { el.focus(); }
+        el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+
+    function revealDone() {
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        var d = document.querySelector('.nd-done');
+        if (d) d.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+
+    document.addEventListener('focusin', function (ev) {
+        if (!isEditable(ev.target)) return;
+        setTimeout(keepFocusedInView, 320);
+    });
+
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', function () {
+            if (keyboardOpen()) setTimeout(keepFocusedInView, 60);
+        });
+        window.visualViewport.addEventListener('scroll', function () {
+            if (keyboardOpen()) keepFocusedInView();
+        });
+    }
+
     function validateProject(f) {
         var e = {};
         if (!f.name.trim()) e.name = 'اكتب اسم المشروع.';
@@ -925,7 +1022,7 @@ main#app > .st-group:first-child {
             field('p-all', 'كل الوحدات', '', e.allUnits, input('p-all', 'allUnits', 'number', f.allUnits, '120', e.allUnits)) +
             '</div></div>' +
             '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-submit="project">ابعت الطلب للمراجعة</button>' +
-            (errorCount > 0 ? '<div class="nd-error nd-error-block" role="alert">فيه ' + num(errorCount) + ' خانة محتاجة تصحيح قبل ما الطلب يتبعت.</div>' : '') +
+            (errorCount > 0 ? '<div class="nd-error nd-error-block" data-errblock="p" role="alert">فيه ' + num(errorCount) + ' خانة محتاجة تصحيح قبل ما الطلب يتبعت.</div>' : '') +
             (state.psent ? '<div class="nd-done" role="status"><div class="nd-done-title">الطلب كامل وجاهز للمراجعة</div><ul class="nd-list">' +
                 '<li>المشروع: ' + esc(f.name) + '</li><li>' + esc(f.sector) + ' · ' + esc(f.city) + '</li>' +
                 '<li>المبلغ: ' + money(Number(f.capital)) + ' · الوحدة: ' + money(Number(f.unitPrice)) + ' · عدد الوحدات ' + num(unitCount) + '</li>' +
@@ -1001,7 +1098,10 @@ main#app > .st-group:first-child {
             if (active) links[j].setAttribute('aria-current', 'page');
             else links[j].removeAttribute('aria-current');
         }
-        window.scrollTo(0, 0);
+        if (r !== lastRoute) {
+            lastRoute = r;
+            window.scrollTo(0, 0);
+        }
     }
 
     function formKey(target) {
@@ -1015,24 +1115,16 @@ main#app > .st-group:first-child {
         var k = formKey(ev.target);
         if (!k) return;
         var store = k === 'p' ? state.pf : state.cf;
-        var errs = k === 'p' ? state.pe : state.ce;
         store[ev.target.getAttribute('data-field')] = ev.target.value;
-        if (errs[ev.target.getAttribute('data-field')]) {
-            delete errs[ev.target.getAttribute('data-field')];
-            render();
-        }
+        clearFieldError(ev.target, k);
     });
 
     document.addEventListener('change', function (ev) {
         var k = formKey(ev.target);
         if (!k) return;
         var store = k === 'p' ? state.pf : state.cf;
-        var errs = k === 'p' ? state.pe : state.ce;
         store[ev.target.getAttribute('data-field')] = ev.target.value;
-        if (errs[ev.target.getAttribute('data-field')]) {
-            delete errs[ev.target.getAttribute('data-field')];
-            render();
-        }
+        clearFieldError(ev.target, k);
     });
 
     document.addEventListener('click', function (ev) {
@@ -1049,10 +1141,12 @@ main#app > .st-group:first-child {
             state.pe = validateProject(state.pf);
             state.psent = Object.keys(state.pe).length === 0;
             render();
+            if (state.psent) revealDone(); else focusFirstInvalid('p');
         } else if (t.getAttribute('data-submit') === 'contributor') {
             state.ce = validateContributor(state.cf);
             state.csent = Object.keys(state.ce).length === 0;
             render();
+            if (state.csent) revealDone(); else focusFirstInvalid('c');
         }
     });
 

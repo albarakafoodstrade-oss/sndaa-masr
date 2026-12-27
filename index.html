@@ -713,7 +713,7 @@ main#app > .st-group:first-child {
 
 .nd-nav {
     gap: 4px clamp(8px, 2.2vw, 26px);
-    font-size: clamp(13.5px, 3.8vw, 16px);
+    font-size: clamp(13.5px, 3.9vw, 16px);
 }
 
 .nd-nav a {
@@ -764,12 +764,22 @@ main#app > .st-group:first-child {
     .nd-nav {
         order: 3;
         flex: 1 0 100%;
-        justify-content: space-between;
-        gap: 2px 4px;
+        justify-content: flex-start;
+        gap: 2px 12px;
+        margin-inline: -18px;
+        padding-inline: 18px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .nd-nav::-webkit-scrollbar {
+        display: none;
     }
 
     .nd-nav a {
         min-height: 44px;
+        padding: 0 2px;
     }
 }
 

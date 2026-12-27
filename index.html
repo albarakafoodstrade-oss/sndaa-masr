@@ -1248,8 +1248,12 @@ main#app > .st-group:first-child {
         return header('المشاريع', num(D.projects.length) + ' مشاريع مفتوحة',
             'كل مشروع بيجمع مبلغ محدد في مدة محددة، والمساهم بياخد وحدات من المنتج.') +
             '<div class="nd-cards">' + D.projects.map(card).join('') + '</div>' +
-            '<div class="nd-actions" style="margin-top:24px"><a class="nd-btn nd-btn-primary" href="#/register-contributor">اعمل حساب مساهم</a>' +
-            '<a class="nd-btn" href="#/register-project">سجّل مشروعك</a></div>';
+            '<div class="nd-actions" style="margin-top:24px">' +
+            ((window.__AUTH__ && window.__AUTH__.session)
+                ? '<a class="nd-btn nd-btn-primary" href="#/register-project">سجّل مشروعك</a>'
+                : '<a class="nd-btn nd-btn-primary" href="#/login" data-authmode="up">اعمل حساب</a>' +
+                  '<a class="nd-btn" href="#/register-project">سجّل مشروعك</a>') +
+            '</div>';
     }
 
     function projectPage(p) {
@@ -1910,20 +1914,6 @@ main#app > .st-group:first-child {
             '</div>';
     }
 
-    function registerContributor() {
-        var f = state.cf, e = state.ce;
-        return header('ساهم', 'حساب مساهم',
-            'الحساب ده بيسجّل اختياراتك في المشاريع. نفس الحساب بيقدر يسجّل مشروع كمان، مفيش حسابين منفصلين.') +
-            '<div class="nd-form">' +
-            field('c-name', 'الاسم', '', e.name, input('c-name', 'name', 'text', f.name, 'الاسم بالكامل', e.name)) +
-            field('c-phone', 'الموبايل', '11 رقم، بيبدأ بـ 01.', e.phone, input('c-phone', 'phone', 'tel', f.phone, '01000000000', e.phone)) +
-            field('c-email', 'الإيميل (اختياري)', '', e.email, input('c-email', 'email', 'email', f.email, 'name@example.com', e.email)) +
-            field('c-city', 'المحافظة', '', e.city, select('c-city', 'city', f.city, 'اختار المحافظة', D.governorates, e.city)) +
-            '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-submit="contributor">اعمل الحساب</button>' +
-            (state.csent ? '<div class="nd-done" role="status"><div class="nd-done-title">الحساب جاهز</div><p>' + esc(f.name) + ' · ' + esc(f.city) + '</p>' +
-                '<p class="nd-muted">اتعمل حسابك. تقدر تدخل بيه من صفحة الدخول في أي وقت.</p></div>' : '') +
-            '</div>';
-    }
 
     function how() {
         return header('إزاي بتشتغل', 'من الدفع لحد التسليم',
@@ -1956,6 +1946,13 @@ main#app > .st-group:first-child {
 
     function loginPage() {
         var mode = state.authMode || 'in';
+        if (AUTH.session && (mode === 'in' || mode === 'up')) {
+            var back = state.authNext || '/account';
+            state.authNext = '';
+            setTimeout(function () { location.hash = '#' + back; }, 0);
+            return header('انت داخل بالفعل', AUTH.session.email || '', 'حسابك واحد، بيشتري وبيعرض في نفس الوقت. بنوديك على حسابك.') +
+                '<div class="nd-actions"><a class="nd-btn nd-btn-primary" href="#' + back + '">كمّل</a></div>';
+        }
         if (mode === 'forgot') {
             return header('نسيت كلمة السر', '', 'اكتب إيميل الحساب، وهنبعتلك لينك تحدّد منه كلمة سر جديدة.') +
                 '<div class="nd-form">' +
@@ -2042,9 +2039,12 @@ main#app > .st-group:first-child {
         if (msg) msg.innerHTML = '<div class="nd-hint">بيتحفظ…</div>';
         var go = function () {
             var next = state.authNext || '/account';
+            var join = state.pendingJoin || '';
             state.authNext = '';
+            state.pendingJoin = '';
             location.hash = '#' + next;
             render();
+            if (join) setTimeout(function () { if (state.pid === join) openContributionForm(); }, 150);
         };
         if (which === 'send') {
             sendReset(email.trim()).then(function () {
@@ -2152,6 +2152,7 @@ main#app > .st-group:first-child {
         if (!p) return;
         if (!AUTH.session) {
             state.authNext = '/projects/' + p.id;
+            state.pendingJoin = p.id;
             location.hash = '#/login';
             return;
         }

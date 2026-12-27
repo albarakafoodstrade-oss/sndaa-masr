@@ -1095,6 +1095,21 @@ main#app > .st-group:first-child {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
         });
     };
+    var phoneDigits = function (v) {
+        var d = String(v == null ? '' : v).replace(/[^0-9]/g, '');
+        if (d.indexOf('20') === 0 && d.length === 12) return d;
+        if (d.charAt(0) === '0' && d.length === 11) return '20' + d.slice(1);
+        return d;
+    };
+    var fmtPhone = function (v) {
+        var d = phoneDigits(v);
+        if (d.length === 12 && d.indexOf('20') === 0) {
+            return '+20 ' + d.slice(2, 4) + ' ' + d.slice(4, 8) + ' ' + d.slice(8);
+        }
+        return String(v == null ? '' : v);
+    };
+    var telHref = function (v) { return 'tel:+' + phoneDigits(v); };
+    var waHref = function (v) { return 'https://wa.me/' + phoneDigits(v); };
     var isUuid = function (v) {
         return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
     };
@@ -1238,13 +1253,14 @@ main#app > .st-group:first-child {
             group('الرجوع', 'مشاريع تانية', '<a class="st-link-underline" href="#/projects">كل المشاريع</a>');
     }
 
-    window.__VIEWS__ = { home: home, projects: projects, projectPage: projectPage, header: header, group: group, facts: facts, steps: steps, esc: esc, money: money, num: num, days: days, daysLeftLabel: daysLeftLabel, raisedOf: raisedOf, state: state, D: D };
+    window.__VIEWS__ = { fmtPhone: fmtPhone, telHref: telHref, waHref: waHref, phoneDigits: phoneDigits, home: home, projects: projects, projectPage: projectPage, header: header, group: group, facts: facts, steps: steps, esc: esc, money: money, num: num, days: days, daysLeftLabel: daysLeftLabel, raisedOf: raisedOf, state: state, D: D };
 })();
 
 (function () {
     var V = window.__VIEWS__;
     var D = V.D, state = V.state, esc = V.esc, money = V.money, num = V.num;
     var header = V.header, group = V.group, facts = V.facts, steps = V.steps, days = V.days;
+    var fmtPhone = V.fmtPhone, telHref = V.telHref, phoneDigits = V.phoneDigits;
 
     function field(id, label, hint, error, control) {
         return '<div class="nd-field"><label class="nd-label" for="' + id + '">' + label + '</label>' + control +
@@ -1653,7 +1669,7 @@ main#app > .st-group:first-child {
             all_units_days: Number(f.allUnits),
             description: f.details.trim(),
             contact_name: f.contactName.trim(),
-            phone: String(f.phone).replace(/[\s-]/g, ''),
+            phone: phoneDigits(f.phone),
             email: f.email.trim(),
             notes: f.notes.trim(),
             photo_urls: state.photos.filter(function (p) { return p.url; }).map(function (p) { return p.url; })
@@ -1787,7 +1803,7 @@ main#app > .st-group:first-child {
                 '<li>التجميع: ' + days(Number(state.sent.collectDays)) + '</li>' +
                 '<li>التسليم: أول وحدة بعد ' + days(Number(state.sent.firstUnit)) + '، وكل الوحدات بعد ' + days(Number(state.sent.allUnits)) + ' من التحصيل</li>' +
                 '<li>الصور: ' + num((state.sent.photos || []).length) + '</li></ul>' +
-                '<p class="nd-muted">المنصة بتراجع الطلب وبترد عليك على ' + esc(state.sent.phone) + '.</p></div>' : '') +
+                '<p class="nd-muted">المنصة بتراجع الطلب وبترد عليك على <a class="st-link-underline" href="' + telHref(state.sent.phone) + '">' + esc(fmtPhone(state.sent.phone)) + '</a>.</p></div>' : '') +
             '</div>';
     }
 

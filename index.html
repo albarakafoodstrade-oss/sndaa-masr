@@ -1831,8 +1831,13 @@ main#app > .st-group:first-child {
         var adminReset = ev.target.closest ? ev.target.closest('[data-adminreset]') : null;
         if (adminReset) {
             ev.preventDefault();
-            var keep = location.hash.replace(/^#/, '');
-            location.replace('/sndaa-masr/admin.html#' + keep);
+            var keep = state.recoveryHash || '';
+            if (keep.indexOf('access_token=') < 0 && window.__AUTH__ && window.__AUTH__.session) {
+                keep = '#access_token=' + encodeURIComponent(window.__AUTH__.session.access_token) +
+                    '&refresh_token=' + encodeURIComponent(window.__AUTH__.session.refresh_token || '') +
+                    '&type=recovery';
+            }
+            location.replace('/sndaa-masr/admin.html' + (keep ? (keep.charAt(0) === '#' ? keep : '#' + keep) : ''));
             return;
         }
         var mode = ev.target.closest ? ev.target.closest('[data-authmode]') : null;
@@ -1881,6 +1886,7 @@ main#app > .st-group:first-child {
             if (i > 0) p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1));
         });
         if (p.type !== 'recovery' || !p.access_token) return;
+        state.recoveryHash = location.hash;
         AUTH.session = {
             access_token: p.access_token,
             refresh_token: p.refresh_token || '',

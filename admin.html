@@ -172,8 +172,13 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
               <input id="p-all" type="number" inputmode="numeric" min="7" required>
             </div>
             <div class="ad-field">
-              <label class="ad-label" for="p-image">رابط صورة المشروع</label>
-              <input id="p-image" type="url" placeholder="https://...">
+              <label class="ad-label">صور المشروع</label>
+              <div class="ad-photos" id="p-photoList"></div>
+              <div class="ad-row" style="margin-top:8px">
+                <label class="ad-btn ad-btn-sm" for="p-photos" style="cursor:pointer">ارفع صور</label>
+                <input id="p-photos" type="file" accept="image/*" multiple style="display:none">
+              </div>
+              <div class="ad-meta" id="p-photoMsg">لحد 6 صور. دي الصور اللي بتظهر على الموقع مع المشروع.</div>
             </div>
           </div>
           <div class="ad-field">
@@ -248,6 +253,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
   var session = null;
   var projects = [];
   var submissions = [];
+  var formPhotos = [];
   var contributions = [];
   var accounts = [];
   var editing = null;
@@ -659,7 +665,8 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
         (s.reject_reason ? '<div class="ad-meta">سبب الرفض: ' + esc(s.reject_reason) + '</div>' : '') +
         '<div class="ad-meta" style="margin-top:8px">' + esc(new Date(s.created_at).toLocaleString('ar-EG')) + '</div>' +
         '<div class="ad-row" style="margin-top:10px">' +
-        '<button class="ad-btn ad-btn-sm ad-btn-primary" data-make="' + s.id + '">حوّله لمشروع</button>' +
+        '<button class="ad-btn ad-btn-sm ad-btn-primary" data-appr="' + s.id + '">وافق وانشر</button>' +
+        '<button class="ad-btn ad-btn-sm" data-make="' + s.id + '">حوّله لمشروع</button>' +
         '<button class="ad-btn ad-btn-sm" data-acc="' + s.id + '">ابعت إيميل القبول</button>' +
         (s.status !== 'rejected' ? '<button class="ad-btn ad-btn-sm ad-btn-danger" data-rejx="' + s.id + '">ابعت إيميل رفض</button>' : '') +
         (s.status === 'new' ? '<button class="ad-btn ad-btn-sm" data-read="' + s.id + '">علّمه مقروء</button>' : '') +
@@ -667,6 +674,9 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
     }).join('') + '</ul>';
     Array.prototype.forEach.call(el.querySelectorAll('[data-make]'), function (b) {
       b.onclick = function () { makeFromSubmission(b.getAttribute('data-make')); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-appr]'), function (b) {
+      b.onclick = function () { approveAndPublish(b.getAttribute('data-appr')); };
     });
     Array.prototype.forEach.call(el.querySelectorAll('[data-acc]'), function (b) {
       b.onclick = function () { mailAccept(b.getAttribute('data-acc')); };
@@ -702,8 +712,56 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
       first_unit_days: Number($('p-first').value || 0),
       all_units_days: Number($('p-all').value || 0),
       description: $('p-desc').value.trim(),
-      image_url: $('p-image').value.trim()
+      photo_urls: formPhotos.slice(),
+      image_url: formPhotos[0] || ''
     };
+  }
+
+  function photosOfProject(p) {
+    var list = Array.isArray(p.photo_urls) ? p.photo_urls.filter(function (u) { return !!u; }) : [];
+    if (!list.length && p.image_url) list = [p.image_url];
+    return list;
+  }
+
+  function setFormPhotos(list) {
+    formPhotos = (list || []).filter(function (u) { return !!u; }).slice(0, 6);
+    paintFormPhotos();
+  }
+
+  function paintFormPhotos() {
+    var box = $('p-photoList');
+    if (!box) return;
+    if (!formPhotos.length) { box.innerHTML = '<div class="ad-meta">مفيش صور لسه.</div>'; return; }
+    box.innerHTML = formPhotos.map(function (u, i) {
+      return '<span style="position:relative;display:inline-block">' +
+        '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="صورة المشروع" loading="lazy"></a>' +
+        '<button type="button" class="ad-btn ad-btn-sm ad-btn-danger" data-drop-photo="' + i + '" style="position:absolute;top:-6px;left:-6px;padding:0 7px;line-height:1.4">×</button>' +
+        '</span>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-drop-photo]'), function (b) {
+      b.onclick = function () {
+        formPhotos.splice(Number(b.getAttribute('data-drop-photo')), 1);
+        paintFormPhotos();
+      };
+    });
+  }
+
+  function uploadProjectPhoto(file) {
+    var stamp = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    var ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+    var path = 'project-photos/adm-' + stamp + '.' + ext;
+    return fetch(SB_URL + '/storage/v1/object/' + path, {
+      method: 'POST',
+      headers: {
+        'apikey': SB_KEY,
+        'Authorization': 'Bearer ' + (session && session.access_token ? session.access_token : SB_KEY),
+        'Content-Type': file.type || 'image/jpeg'
+      },
+      body: file
+    }).then(function (r) {
+      if (!r.ok) throw new Error('رفع الصورة فشل (' + r.status + ').');
+      return SB_URL + '/storage/v1/object/public/' + path;
+    });
   }
 
   function validate(f) {
@@ -754,7 +812,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
     $('p-first').value = p.first_unit_days || '';
     $('p-all').value = p.all_units_days || '';
     $('p-desc').value = p.description || '';
-    $('p-image').value = p.image_url || '';
+    setFormPhotos(photosOfProject(p));
     paintPreview();
     switchTab('projects');
     $('projectForm').scrollIntoView({ block: 'start' });
@@ -766,6 +824,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
     $('projectForm').reset();
     $('p-id').value = '';
     $('p-units').value = '0';
+    setFormPhotos([]);
     $('formMsg').innerHTML = '';
     $('preview').style.display = 'none';
   }
@@ -828,15 +887,28 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
       return;
     }
     if (!confirm('متأكد؟ الحذف مبيرجعش')) return;
-    var photo = projectPhotoPath(p.image_url);
+    var photos = photosOfProject(p).map(projectPhotoPath).filter(Boolean);
     api('/rest/v1/projects?id=eq.' + id, { method: 'DELETE', headers: { 'Prefer': 'return=minimal' } })
       .then(function () { if (editing === id) resetForm(); return loadProjects(); })
       .then(function () {
-        if (!photo) return null;
-        return api('/storage/v1/object/project-photos/' + encodeURI(photo).replace(/%2F/g, '/'), { method: 'DELETE' })
-          .catch(function () { return null; });
+        if (!photos.length) return null;
+        return Promise.all(photos.map(function (ph) {
+          return api('/storage/v1/object/project-photos/' + encodeURI(ph).replace(/%2F/g, '/'), { method: 'DELETE' })
+            .catch(function () { return null; });
+        }));
       })
       .catch(function (e) { alert('مش اتحذف: ' + e.message); });
+  }
+
+  function approveAndPublish(id) {
+    var s = subById(id);
+    if (!s) return;
+    var dup = projects.filter(function (p) { return p.name === s.name; })[0];
+    if (dup) { alert('فيه مشروع بالاسم ده بالفعل: «' + dup.name + '». عدّله من تاب المشاريع بدل ما تعمل واحد جديد.'); return; }
+    var photos = (s.photo_urls || []).filter(Boolean);
+    if (!confirm('هيتعمل مشروع «' + s.name + '» بـ ' + photos.length + ' صورة ويتنشر على الموقع على طول. تمام؟')) return;
+    makeFromSubmission(id);
+    saveProject('published');
   }
 
   function setSubmissionStatus(id, status, reason) {
@@ -902,7 +974,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
     $('p-first').value = s.first_unit_days || '';
     $('p-all').value = s.all_units_days || '';
     $('p-desc').value = s.description || '';
-    $('p-image').value = (s.photo_urls && s.photo_urls[0]) || '';
+    setFormPhotos((s.photo_urls || []).slice());
     paintPreview();
     switchTab('projects');
     if (s.status !== 'published') setSubmissionStatus(id, 'read');
@@ -941,6 +1013,24 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
     saveProject('draft');
   });
   $('savePublishBtn').addEventListener('click', function () { saveProject('published'); });
+  $('p-photos').addEventListener('change', function (ev) {
+    var files = Array.prototype.slice.call(ev.target.files || []);
+    ev.target.value = '';
+    var msg = $('p-photoMsg');
+    var room = 6 - formPhotos.length;
+    if (!files.length) return;
+    if (room <= 0) { msg.textContent = 'الحد الأقصى 6 صور. امسح واحدة عشان ترفع غيرها.'; return; }
+    var list = files.slice(0, room);
+    if (files.length > room) msg.textContent = 'رفعت ' + list.length + ' صور بس، الحد الأقصى 6.';
+    else msg.textContent = 'بيرفع…';
+    list.reduce(function (chain, file) {
+      return chain.then(function () {
+        return uploadProjectPhoto(file).then(function (url) { formPhotos.push(url); paintFormPhotos(); });
+      });
+    }, Promise.resolve()).then(function () {
+      msg.textContent = 'بقى فيه ' + formPhotos.length + ' صورة. متنساش تحفظ المشروع.';
+    }).catch(function (e) { msg.textContent = e.message || 'رفع الصورة فشل.'; });
+  });
   $('resetBtn').addEventListener('click', resetForm);
   Array.prototype.forEach.call(document.querySelectorAll('#projectForm input,#projectForm select,#projectForm textarea'), function (el) {
     el.addEventListener('input', paintPreview);

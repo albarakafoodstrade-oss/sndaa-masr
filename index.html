@@ -178,6 +178,28 @@ body {
     margin-bottom: 12px;
 }
 
+.st-gal {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.st-gal-item {
+    display: block;
+    border: 1px solid var(--nd-line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--nd-surface);
+}
+
+.st-gal-item img {
+    display: block;
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+}
+
 .nd-card-head {
     display: flex;
     align-items: center;
@@ -1276,7 +1298,11 @@ main#app > .st-group:first-child {
                 (String(state.unitsBy[p.id] || '1') === o[0] ? 'true' : 'false') + '">' + o[1] + '</button>';
         }).join('');
         return header(p.name, p.sector + ' · ' + p.city, (p.owner ? p.owner + '. ' : '') + p.details) +
-            (p.image ? '<div class="nd-card-img" style="margin-top:16px"><img src="' + p.image + '" alt="" style="height:240px"></div>' : '') +
+            ((p.photos && p.photos.length)
+                ? '<div class="st-gal">' + p.photos.map(function (u, i) {
+                    return '<a class="st-gal-item" href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="صورة المشروع ' + (i + 1) + '" loading="lazy"></a>';
+                }).join('') + '</div>'
+                : '') +
             group('الأرقام', 'المشروع في أرقام',
                 '<div class="nd-bar"><span style="width:' + percent + '%"></span></div>' +
                 facts([
@@ -1611,8 +1637,15 @@ main#app > .st-group:first-child {
             firstUnitDays: Number(r.first_unit_days) || 0,
             allUnitsDays: Number(r.all_units_days) || 0,
             details: r.description || '',
-            image: r.image_url || ''
+            photos: photosOf(r),
+            image: photosOf(r)[0] || ''
         };
+    }
+
+    function photosOf(r) {
+        var list = Array.isArray(r.photo_urls) ? r.photo_urls.filter(function (u) { return !!u; }) : [];
+        if (!list.length && r.image_url) list = [r.image_url];
+        return list;
     }
 
     function loadPublished() {

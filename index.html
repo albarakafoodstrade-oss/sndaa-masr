@@ -1070,6 +1070,7 @@ main#app > .st-group:first-child {
 .nd-pick-btn{display:inline-block;padding:11px 20px;border-radius:999px;background:var(--nd-accent-soft);border:1px solid #cfe0d8;color:var(--nd-accent-ink);font-weight:600;font-size:14px}
 .nd-pick:focus-within .nd-pick-btn{outline:2px solid var(--nd-accent);outline-offset:2px}
 .nd-pick-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.nd-form .nd-pick-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;min-height:0}
 .nd-pick-preview{display:flex;align-items:center;gap:10px;margin-top:10px}
 .nd-pick-preview img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--nd-line);background:#fff}
 .nd-pick-name{font-size:13px;color:var(--nd-accent-ink);word-break:break-all}
@@ -1859,7 +1860,8 @@ main#app > .st-group:first-child {
                 '<textarea id="p-details" data-field="details" placeholder="اكتب عن المنتج، المواد الخام، ومين اللي بيصنّعه." aria-invalid="' +
                 (e.details ? 'true' : 'false') + '">' + esc(f.details) + '</textarea>') +
             field('p-photos', 'صور المشروع', '', '',
-                '<input id="p-photos" class="nd-file" type="file" accept="image/*" multiple data-photos="1">' +
+                '<label class="nd-pick" for="p-photos"><span class="nd-pick-btn">ارفع صور المشروع</span>' +
+                '<input id="p-photos" class="nd-pick-input" type="file" accept="image/*" multiple data-photos="1"></label>' +
                 '<div class="nd-hint">لحد 6 صور. الصور بتتصغّر على الموبايل قبل الرفع عشان ترفع أسرع.</div>' +
                 '<div class="nd-thumbs" id="p-thumbs">' + thumbsHtml() + '</div>' +
                 '<div class="nd-error" id="p-photoerr" role="alert"' + (state.photoError ? '' : ' hidden') + '>' + esc(state.photoError) + '</div>') +

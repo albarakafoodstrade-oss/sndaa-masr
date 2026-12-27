@@ -1066,7 +1066,13 @@ main#app > .st-group:first-child {
 .nd-rules li{margin:0 0 6px}
 .nd-paybox{margin-top:8px;padding:14px;border:1px solid var(--nd-line);border-radius:12px;background:#fff}
 .nd-pay-amount{font-family:var(--ds-font-display);font-size:22px;font-weight:600;color:var(--nd-accent-ink);margin-bottom:4px}
-.nd-paybox input[type=file]{width:100%;margin-top:10px;padding:10px;border:1px dashed #cdbfb1;border-radius:12px;background:#fff;font-family:inherit;font-size:14px}
+.nd-pick{display:inline-flex;align-items:center;gap:10px;margin-top:10px;cursor:pointer}
+.nd-pick-btn{display:inline-block;padding:11px 20px;border-radius:999px;background:var(--nd-accent-soft);border:1px solid #cfe0d8;color:var(--nd-accent-ink);font-weight:600;font-size:14px}
+.nd-pick:focus-within .nd-pick-btn{outline:2px solid var(--nd-accent);outline-offset:2px}
+.nd-pick-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.nd-pick-preview{display:flex;align-items:center;gap:10px;margin-top:10px}
+.nd-pick-preview img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--nd-line);background:#fff}
+.nd-pick-name{font-size:13px;color:var(--nd-accent-ink);word-break:break-all}
 </style></head>
 <body>
 <div class="st-shell">
@@ -1145,7 +1151,7 @@ main#app > .st-group:first-child {
     };
 
     var state = {
-        pay: { file: null, name: '' },
+        pay: { file: null, name: '', url: '' },
         unitsBy: {},
         pid: '',
         joined: false,
@@ -1282,9 +1288,13 @@ main#app > .st-group:first-child {
                       '<div class="nd-field"><label class="nd-label" for="cf-units">عدد الوحدات</label>' +
                       '<input id="cf-units" data-cfield="units" type="number" inputmode="numeric" min="1" value="' + esc(String(cf.units)) + '"></div>' +
                       '<div class="nd-field"><label class="nd-label" for="cf-receipt">صورة إيصال التحويل</label>' +
-                      '<input id="cf-receipt" type="file" accept="image/*">' +
+                      '<label class="nd-pick" for="cf-receipt"><span class="nd-pick-btn" id="cf-receipt-btn">' + (cf.fileName ? 'غيّر الصورة' : 'ارفع صورة الإيصال') + '</span>' +
+                      '<input id="cf-receipt" class="nd-pick-input" type="file" accept="image/*"></label>' +
                       '<div class="nd-hint">لازم ترفع صورة الإيصال، من غيرها المساهمة مش بتتسجل.</div>' +
-                      (cf.fileName ? '<div class="nd-file-name">' + esc(cf.fileName) + '</div>' : '') +
+                      '<div class="nd-pick-preview" id="cf-receipt-pv"' + (cf.fileName ? '' : ' hidden') + '>' +
+                      (cf.fileUrl ? '<img src="' + esc(cf.fileUrl) + '" alt="صورة الإيصال">' : '') +
+                      (cf.fileName ? '<span class="nd-pick-name">' + esc(cf.fileName) + '</span>' : '') +
+                      '</div>' +
                       '</div>' +
                       transferBlock() +
                       '<div class="nd-actions" style="margin-top:14px">' +
@@ -1743,7 +1753,7 @@ main#app > .st-group:first-child {
                 photos: body.photo_urls, payAmount: body.first_unit_amount
             };
             state.psent = true;
-            state.pay = { file: null, name: '' };
+            state.pay = { file: null, name: '', url: '' };
             state.pf = { name: '', owner: '', city: '', sector: '', capital: '', unitPrice: '', details: '', collectDays: '', firstUnit: '', allUnits: '', contactName: '', phone: '', email: '', notes: '' };
             state.photos = [];
             render();
@@ -1837,8 +1847,12 @@ main#app > .st-group:first-child {
                 '<div class="nd-paybox">' +
                 '<div class="nd-pay-amount" id="p-pay-amount">' + (unitPrice > 0 ? money(unitPrice) : '—') + '</div>' +
                 '<div class="nd-hint">ده حساب أول قطعة، وبيتحدد من سعر الوحدة اللي كتبته فوق.</div>' +
-                '<input id="p-pay" class="nd-file" type="file" accept="image/*">' +
-                (state.pay.name ? '<div class="nd-file-name">' + esc(state.pay.name) + '</div>' : '') +
+                '<label class="nd-pick" for="p-pay"><span class="nd-pick-btn" id="p-pay-btn">' + (state.pay.name ? 'غيّر الصورة' : 'ارفع صورة الإيصال') + '</span>' +
+                '<input id="p-pay" class="nd-pick-input" type="file" accept="image/*"></label>' +
+                '<div class="nd-pick-preview" id="p-pay-pv"' + (state.pay.name ? '' : ' hidden') + '>' +
+                (state.pay.url ? '<img src="' + esc(state.pay.url) + '" alt="صورة الإيصال">' : '') +
+                (state.pay.name ? '<span class="nd-pick-name">' + esc(state.pay.name) + '</span>' : '') +
+                '</div>' +
                 '</div>') +
             transferBlock() +
             field('p-details', 'تفاصيل المشروع', 'المنتج، المواد، طريقة التصنيع، والكمية اللي تقدر تنتجها.', e.details,
@@ -2101,6 +2115,16 @@ main#app > .st-group:first-child {
         });
     }
 
+    function updatePick(id, file, url) {
+        var btn = document.getElementById(id + '-btn');
+        if (btn) btn.textContent = file ? 'غيّر الصورة' : 'ارفع صورة الإيصال';
+        var pv = document.getElementById(id + '-pv');
+        if (!pv) return;
+        if (!file) { pv.hidden = true; pv.innerHTML = ''; return; }
+        pv.hidden = false;
+        pv.innerHTML = '<img src="' + esc(url) + '" alt="صورة الإيصال"><span class="nd-pick-name">' + esc(file.name) + '</span>';
+    }
+
     function projectById(id) {
         for (var i = 0; i < D.projects.length; i++) if (D.projects[i].id === id) return D.projects[i];
         return null;
@@ -2122,6 +2146,7 @@ main#app > .st-group:first-child {
             phone: '',
             file: null,
             fileName: '',
+            fileUrl: '',
             error: '',
             busy: false
         };
@@ -2335,33 +2360,20 @@ main#app > .st-group:first-child {
     document.addEventListener('change', function (ev) {
         if (ev.target && ev.target.id === 'p-pay') {
             var payF = ev.target.files && ev.target.files[0];
-            state.pay = { file: payF || null, name: payF ? payF.name : '' };
+            var payUrl = payF ? URL.createObjectURL(payF) : '';
+            state.pay = { file: payF || null, name: payF ? payF.name : '', url: payUrl };
             if (state.pe && state.pe.pay) state.pe.pay = '';
-            var payBox = ev.target.parentNode;
-            var payNote = payBox ? payBox.querySelector('.nd-file-name') : null;
-            if (payNote && payF) payNote.textContent = payF.name;
-            else if (payF && payBox) {
-                var pd = document.createElement('div');
-                pd.className = 'nd-file-name';
-                pd.textContent = payF.name;
-                payBox.appendChild(pd);
-            }
+            updatePick('p-pay', payF, payUrl);
             return;
         }
         if (ev.target && ev.target.id === 'cf-receipt') {
             if (state.cform) {
                 var rf = ev.target.files && ev.target.files[0];
+                var rfUrl = rf ? URL.createObjectURL(rf) : '';
                 state.cform.file = rf || null;
                 state.cform.fileName = rf ? rf.name : '';
-                var box = ev.target.parentNode;
-                var note = box ? box.querySelector('.nd-file-name') : null;
-                if (note && rf) note.textContent = rf.name;
-                else if (rf && box) {
-                    var d = document.createElement('div');
-                    d.className = 'nd-file-name';
-                    d.textContent = rf.name;
-                    box.appendChild(d);
-                }
+                state.cform.fileUrl = rfUrl;
+                updatePick('cf-receipt', rf, rfUrl);
             }
             return;
         }

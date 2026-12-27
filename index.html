@@ -1558,7 +1558,26 @@ main#app > .st-group:first-child {
     }
 
     function loginPage() {
-        var up = state.authMode === 'up';
+        var mode = state.authMode || 'in';
+        if (mode === 'forgot') {
+            return header('نسيت كلمة السر', '', 'اكتب إيميل الحساب، وهنبعتلك لينك تحدّد منه كلمة سر جديدة.') +
+                '<div class="nd-form">' +
+                field('a-email', 'الإيميل', '', '', '<input id="a-email" type="email" inputmode="email" autocomplete="email">') +
+                '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-auth="send">ابعت لينك الاستعادة</button>' +
+                '<div class="nd-hint" style="margin-top:12px"><a class="st-link-underline" href="#/login" data-authmode="in">رجوع للدخول</a></div>' +
+                '<div id="a-msg"></div>' +
+                '</div>';
+        }
+        if (mode === 'reset') {
+            return header('كلمة سر جديدة', '', 'حدّد كلمة السر الجديدة وهتدخل على حسابك على طول.') +
+                '<div class="nd-form">' +
+                field('a-pass', 'كلمة السر الجديدة', '8 حروف على الأقل.', '',
+                    '<input id="a-pass" type="password" autocomplete="new-password">') +
+                '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-auth="reset">احفظ وادخل</button>' +
+                '<div id="a-msg"></div>' +
+                '</div>';
+        }
+        var up = mode === 'up';
         return header(up ? 'حساب جديد' : 'دخول', up ? 'إيميل وكلمة سر وبس' : '',
             up ? 'الحساب بيخليك تتابع طلباتك ومساهماتك، وبيتحفظ في المتصفح.' : 'ادخل عشان تبعت مشروع أو تساهم.') +
             '<div class="nd-form">' +
@@ -1571,9 +1590,43 @@ main#app > .st-group:first-child {
             '<div class="nd-hint" style="margin-top:12px">' +
             (up ? 'عندك حساب؟ <a class="st-link-underline" href="#/login" data-authmode="in">ادخل</a>'
                 : 'مالكش حساب؟ <a class="st-link-underline" href="#/login" data-authmode="up">اعمل حساب</a>') +
+            (up ? '' : ' · <a class="st-link-underline" href="#/login" data-authmode="forgot">نسيت كلمة السر</a>') +
             '</div>' +
             '<div id="a-msg"></div>' +
             '</div>';
+    }
+
+    var SITE_ROOT = 'https://albarakafoodstrade-oss.github.io/sndaa-masr/';
+
+    function sendReset(email) {
+        return fetch(SB.url + '/auth/v1/recover', {
+            method: 'POST',
+            headers: { 'apikey': SB.key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, redirect_to: SITE_ROOT })
+        }).then(function (r) {
+            if (!r.ok) {
+                return r.text().then(function (t) {
+                    var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+                    throw new Error((j && (j.msg || j.message || j.error_description)) || ('HTTP ' + r.status));
+                });
+            }
+            return true;
+        });
+    }
+
+    function setPasswordWithSession(pw) {
+        if (!AUTH.session || !AUTH.session.access_token) return Promise.reject(new Error('اللينك مش صالح، اطلب واحد جديد.'));
+        return fetch(SB.url + '/auth/v1/user', {
+            method: 'PUT',
+            headers: { 'apikey': SB.key, 'Authorization': 'Bearer ' + AUTH.session.access_token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: pw })
+        }).then(function (r) {
+            return r.text().then(function (t) {
+                var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+                if (!r.ok) throw new Error((j && (j.msg || j.message || j.error_description)) || ('HTTP ' + r.status));
+                return true;
+            });
+        });
     }
 
     function doAuth(which) {
@@ -1593,6 +1646,21 @@ main#app > .st-group:first-child {
             location.hash = '#' + next;
             render();
         };
+        if (which === 'send') {
+            sendReset(email.trim()).then(function () {
+                if (msg) msg.innerHTML = '<div class="nd-done" role="status"><div class="nd-done-title">بعتنالك لينك على إيميلك</div><p>افتح اللينك من الإيميل وحدّد كلمة سر جديدة. اللينك صالح لمدة ساعة.</p></div>';
+            }).catch(fail);
+            return;
+        }
+        if (which === 'reset') {
+            if (pass.length < 8) { fail(new Error('كلمة السر لازم 8 حروف على الأقل.')); return; }
+            setPasswordWithSession(pass).then(function () {
+                state.authMode = '';
+                location.hash = '#/account';
+                render();
+            }).catch(fail);
+            return;
+        }
         if (which === 'up') signUpUser(email.trim(), pass, name.trim()).then(go).catch(fail);
         else signInUser(email.trim(), pass).then(go).catch(fail);
     }
@@ -1786,6 +1854,27 @@ main#app > .st-group:first-child {
             if (state.csent) revealDone(); else focusFirstInvalid('c');
         }
     });
+
+    (function recoveryBoot() {
+        var h = String(location.hash || '').replace(/^#/, '');
+        if (h.indexOf('access_token=') < 0) return;
+        var p = {};
+        h.split('&').forEach(function (kv) {
+            var i = kv.indexOf('=');
+            if (i > 0) p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1));
+        });
+        if (p.type !== 'recovery' || !p.access_token) return;
+        AUTH.session = {
+            access_token: p.access_token,
+            refresh_token: p.refresh_token || '',
+            expires_at: Date.now() + 3600000,
+            email: ''
+        };
+        AUTH.user = { email: '' };
+        try { localStorage.setItem('sndaa_session', JSON.stringify(AUTH.session)); } catch (e) {}
+        state.authMode = 'reset';
+        history.replaceState(null, '', location.pathname + '#/login');
+    })();
 
     window.addEventListener('hashchange', render);
     authRestore();

@@ -86,8 +86,35 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
         </div>
         <button type="submit" class="ad-btn ad-btn-primary" style="width:100%">دخول</button>
         <div id="signinMsg"></div>
+        <div class="ad-hint" style="margin-top:12px;text-align:center">
+          <a href="#" id="forgotLink" style="color:var(--nd-accent-ink);font-weight:600">نسيت كلمة السر</a>
+        </div>
       </form>
     </div>
+  </div>
+
+  <div class="ad-card ad-hidden" id="recover" style="max-width:440px;margin-top:18px">
+    <h2 class="ad-h2">استعادة كلمة السر</h2>
+    <form class="ad-form" id="recoverForm">
+      <div class="ad-field">
+        <label class="ad-label" for="rc-email">الإيميل اللي الحساب بيه</label>
+        <input id="rc-email" type="email" inputmode="email" autocomplete="email" required>
+      </div>
+      <button type="submit" class="ad-btn ad-btn-primary" style="width:100%">ابعت لينك الاستعادة</button>
+      <div id="recoverMsg"></div>
+    </form>
+  </div>
+
+  <div class="ad-card ad-hidden" id="newpass" style="max-width:440px;margin-top:18px">
+    <h2 class="ad-h2">كلمة سر جديدة</h2>
+    <form class="ad-form" id="newpassForm">
+      <div class="ad-field">
+        <label class="ad-label" for="np-pass">كلمة السر الجديدة</label>
+        <input id="np-pass" type="password" minlength="8" autocomplete="new-password" required>
+      </div>
+      <button type="submit" class="ad-btn ad-btn-primary" style="width:100%">احفظ وادخل</button>
+      <div id="newpassMsg"></div>
+    </form>
   </div>
 
   <div id="app" class="ad-hidden">
@@ -293,6 +320,49 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
       });
     };
     return attempt();
+  }
+
+  var RECOVER_REDIRECT = 'https://albarakafoodstrade-oss.github.io/sndaa-masr/admin.html';
+
+  function hashParams() {
+    var out = {};
+    var h = String(location.hash || '').replace(/^#/, '');
+    if (!h || h.indexOf('=') < 0) return out;
+    h.split('&').forEach(function (kv) {
+      var i = kv.indexOf('=');
+      if (i > 0) out[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1));
+    });
+    return out;
+  }
+
+  function recover(email) {
+    return fetch(SB_URL + '/auth/v1/recover', {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, redirect_to: RECOVER_REDIRECT })
+    }).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) {
+          var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+          throw new Error((j && (j.msg || j.message || j.error_description)) || ('HTTP ' + r.status));
+        });
+      }
+      return true;
+    });
+  }
+
+  function setNewPassword(pw) {
+    return fetch(SB_URL + '/auth/v1/user', {
+      method: 'PUT',
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw })
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!r.ok) throw new Error((j && (j.msg || j.message || j.error_description)) || ('HTTP ' + r.status));
+        return true;
+      });
+    });
   }
 
   /* ---------- sign in ---------- */
@@ -675,6 +745,42 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
   $('tabContribs').addEventListener('click', function () { switchTab('contribs'); });
   $('tabAccounts').addEventListener('click', function () { switchTab('accounts'); });
 
+  $('forgotLink').addEventListener('click', function (ev) {
+    ev.preventDefault();
+    $('recover').classList.remove('ad-hidden');
+    $('rc-email').focus();
+  });
+
+  $('recoverForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var msg = $('recoverMsg');
+    var email = $('rc-email').value.trim();
+    if (!email) return;
+    msg.innerHTML = '<div class="ad-hint">بيبعت…</div>';
+    recover(email).then(function () {
+      msg.innerHTML = '<div class="ad-ok">بعتنالك لينك على إيميلك. افتحه وحدد كلمة سر جديدة، واللينك صالح لمدة ساعة.</div>';
+    }).catch(function (e) {
+      msg.innerHTML = '<div class="ad-error">اللينك مابعتش: ' + esc(e.message) + '</div>';
+    });
+  });
+
+  $('newpassForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var msg = $('newpassMsg');
+    var pw = $('np-pass').value;
+    if (pw.length < 8) { msg.innerHTML = '<div class="ad-error">كلمة السر لازم 8 حروف على الأقل.</div>'; return; }
+    msg.innerHTML = '<div class="ad-hint">بيتحفظ…</div>';
+    setNewPassword(pw).then(function () {
+      msg.innerHTML = '<div class="ad-ok">اتغيرت. جوه الحساب دلوقتي.</div>';
+      $('newpass').classList.add('ad-hidden');
+      if (!session.email) session.email = 'albarakafoodscompany@gmail.com';
+      showSignedIn();
+      history.replaceState(null, '', location.pathname);
+    }).catch(function (e) {
+      msg.innerHTML = '<div class="ad-error">مش اتغيرت: ' + esc(e.message) + '</div>';
+    });
+  });
+
   $('pwForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var msg = $('pwMsg');
@@ -686,10 +792,23 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
     });
   });
 
-  var existing = loadSession();
-  if (existing && existing.access_token) {
-    session = existing;
-    showSignedIn();
+  var hp = hashParams();
+  if (hp.type === 'recovery' && hp.access_token) {
+    session = {
+      access_token: hp.access_token,
+      refresh_token: hp.refresh_token || '',
+      email: 'albarakafoodscompany@gmail.com',
+      expires_at: Date.now() + 3600000
+    };
+    $('signin').classList.add('ad-hidden');
+    $('newpass').classList.remove('ad-hidden');
+    $('np-pass').focus();
+  } else {
+    var existing = loadSession();
+    if (existing && existing.access_token) {
+      session = existing;
+      showSignedIn();
+    }
   }
 })();
 </script>

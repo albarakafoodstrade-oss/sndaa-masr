@@ -1303,14 +1303,14 @@ main#app > .st-group:first-child {
             group('الرجوع', 'مشاريع تانية', '<a class="st-link-underline" href="#/projects">كل المشاريع</a>');
     }
 
-    window.__VIEWS__ = { fmtPhone: fmtPhone, telHref: telHref, waHref: waHref, phoneDigits: phoneDigits, home: home, projects: projects, projectPage: projectPage, header: header, group: group, facts: facts, steps: steps, esc: esc, money: money, num: num, days: days, daysLeftLabel: daysLeftLabel, raisedOf: raisedOf, state: state, D: D };
+    window.__VIEWS__ = { fmtPhone: fmtPhone, telHref: telHref, waHref: waHref, phoneDigits: phoneDigits, transferBlock: transferBlock, TRANSFER: TRANSFER, home: home, projects: projects, projectPage: projectPage, header: header, group: group, facts: facts, steps: steps, esc: esc, money: money, num: num, days: days, daysLeftLabel: daysLeftLabel, raisedOf: raisedOf, state: state, D: D };
 })();
 
 (function () {
     var V = window.__VIEWS__;
     var D = V.D, state = V.state, esc = V.esc, money = V.money, num = V.num;
     var header = V.header, group = V.group, facts = V.facts, steps = V.steps, days = V.days;
-    var fmtPhone = V.fmtPhone, telHref = V.telHref, phoneDigits = V.phoneDigits;
+    var fmtPhone = V.fmtPhone, telHref = V.telHref, phoneDigits = V.phoneDigits, transferBlock = V.transferBlock;
 
     function field(id, label, hint, error, control) {
         return '<div class="nd-field"><label class="nd-label" for="' + id + '">' + label + '</label>' + control +

@@ -1,2 +1,2 @@
 # sndaa-masr
-صناعة مصرية — crowdfunding prototype (static)
+صناعة عربية — crowdfunding prototype (static)

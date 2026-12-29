@@ -1425,7 +1425,7 @@ html.nd-settled .reveal {
         return 'باقي ' + num(d) + ' يوم';
     };
     var delivery = function (p) {
-        return 'أول وحدة بعد ' + days(p.firstUnitDays) + '، وكل الوحدات بعد ' + days(p.allUnitsDays) + ' من التحصيل';
+        return 'التسليم بعد ' + days(p.allUnitsDays) + ' من التحصيل';
     };
     var esc = function (s) {
         return String(s).replace(/[&<>"]/g, function (c) {
@@ -1449,12 +1449,11 @@ html.nd-settled .reveal {
     var waHref = function (v) { return 'https://wa.me/' + phoneDigits(v); };
 
     /* وجهة التحويل: بتتحدد من الإدارة */
-    var TRANSFER = { wallet: '', account: '' };
+    var TRANSFER = { wallet: 'فودافون كاش', account: '01032883236' };
     var transferBlock = function () {
         if (!TRANSFER.account) return '';
-        return '<div class="nd-transfer"><p class="nd-label">التحويل يروح على</p>' +
-            '<p class="nd-transfer-line">' + esc(TRANSFER.wallet) + ' · <span dir="ltr">' + esc(fmtPhone(TRANSFER.account)) + '</span></p>' +
-            '<p class="nd-hint">حوّل المبلغ، وصوّر إيصال التحويل، وارفعه مع المساهمة.</p></div>';
+        return '<div class="nd-transfer"><p class="nd-transfer-line">حوّل على فودافون كاش: ' +
+            '<a href="' + telHref(TRANSFER.account) + '" dir="ltr" style="color:inherit;border-bottom:1px solid currentColor;text-decoration:none">' + esc(TRANSFER.account) + '</a>، وبعدها ارفع صورة الإيصال.</p></div>';
     };
     var isUuid = function (v) {
         return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
@@ -1469,7 +1468,7 @@ html.nd-settled .reveal {
         unitsBy: {},
         pid: '',
         joined: false,
-        pf: { name: '', owner: '', city: '', sector: '', capital: '', unitPrice: '', details: '', collectDays: '', firstUnit: '', allUnits: '', contactName: '', phone: '', email: '', notes: '' },
+        pf: { name: '', owner: '', city: '', sector: '', capital: '', unitPrice: '', details: '', collectDays: '', delivery: '', benefits: '', contactName: '', phone: '', email: '', notes: '' },
         photos: [],
         photoError: '',
         sending: false,
@@ -1613,7 +1612,7 @@ html.nd-settled .reveal {
     }
 
     function home() {
-        return hero('صناعة عربية', 'منصة تمويل المنتجات المصرية', actions()) +
+        return hero('صناعة عربية', 'منصة بيع مسبق', actions()) +
             group('الأهداف', 'ليه صناعة عربية', cards([
                 { icon: 'money', title: 'تمويل أسهل لصاحب المشروع', text: 'بدل ما المشروع يقف مستني فلوس، بيلاقي ناس بتدفع تمن الوحدات قبل التصنيع ويبدأ شغل بفلوس حقيقية.' },
                 { icon: 'idea', title: 'أفكار وإبداع يتحوّلوا لمنتج', text: 'الفكرة بتخرج من الكلام لورشتك وللإنتاج، لأن الطلب موجود قبل ما تبدأ تصنع.' },
@@ -1622,8 +1621,8 @@ html.nd-settled .reveal {
             group('الخطوات', 'إزاي بتشتغل', cards([
                 { icon: 'receipt', title: 'صاحب المشروع بيسجّل', text: 'المنتج، والمبلغ اللي محتاجه، ومدة التجميع، ومدة التسليم.' },
                 { icon: 'check', title: 'المنصة بتراجع قبل النشر', text: 'التكلفة والكميات ومدة التصنيع. المشروع اللي أرقامه مش متماسكة مش بينشر.' },
-                { icon: 'money', title: 'المساهم بيدفع', text: 'بيختار وحدة أو اتنين أو تلاتة، والفلوس بتتحفظ في حساب المنصة لحد التسليم.' },
-                { icon: 'box', title: 'التسليم والمسؤولية', text: 'صاحب المشروع بيسلّم، والمنصة بتدير التنفيذ وبتتحمّل مسؤولية التسليم مقابل 10% ملكية في الشركة.' }
+                { icon: 'money', title: 'المساهم بيدفع', text: 'بيختار وحدة أو اتنين أو تلاتة، والفلوس بتتحفظ في حساب المنصة لحد ما مدة التجميع تخلص، ومش بتوصل لصاحب المشروع قبل كده.' },
+                { icon: 'box', title: 'التسليم والمسؤولية', text: 'صاحب المشروع بيسلّم، والمنصة بتدير التنفيذ وبتتحمّل مسؤولية التسليم، وهي شريكة في المشروع بنسبة من ١٪ لـ١٠٪ حسب المشروع.' }
             ], { numbered: true }) +
                 cards([
                     { icon: 'shield', title: 'لو حصلت مشكلة', wide: true, text: 'لو المشروع فشل، الفلوس بترجع كاملة. ولو المنتج اتأخر أو طلع مش زي الوصف، المساهم بياخد تعويض مالي.', link: { href: '#/how', label: 'التفاصيل الكاملة' } }
@@ -1685,7 +1684,7 @@ html.nd-settled .reveal {
                 { icon: 'box', title: 'التسليم', text: delivery(p) },
                 { icon: 'shield', title: 'لو المشروع فشل', text: 'المبلغ بيرجع كامل للمساهم.' },
                 { icon: 'clock', title: 'لو اتأخر أو المنتج مش زي الوصف', text: 'المساهم بياخد تعويض مالي.' },
-                { icon: 'users', title: 'نصيب المنصة', text: '10% ملكية في الشركة مقابل مسؤولية التسليم والتنفيذ.' }
+                { icon: 'users', title: 'نصيب المنصة', text: 'من ١٪ لـ١٠٪ من المشروع حسب المشروع، مقابل مسؤولية التسليم وإدارة التنفيذ والمتابعة.' }
             ])) +
             group('المساهمة', 'اختار عدد الوحدات',
                 '<div class="nd-buy"><p class="nd-label">عدد الوحدات</p><div class="st-units">' + options + '</div>' +
@@ -1707,6 +1706,7 @@ html.nd-settled .reveal {
                       '<input id="cf-phone" data-cfield="phone" type="tel" inputmode="tel" value="' + esc(cf.phone) + '" placeholder="01xxxxxxxxx"></div>' +
                       '<div class="nd-field"><label class="nd-label" for="cf-units">عدد الوحدات</label>' +
                       '<input id="cf-units" data-cfield="units" type="number" inputmode="numeric" min="1" value="' + esc(String(cf.units)) + '"></div>' +
+                      transferBlock() +
                       '<div class="nd-field"><label class="nd-label" for="cf-receipt">صورة إيصال التحويل</label>' +
                       '<label class="nd-pick" for="cf-receipt"><span class="nd-pick-btn" id="cf-receipt-btn">' + (cf.fileName ? 'غيّر الصورة' : 'ارفع صورة الإيصال') + '</span>' +
                       '<input id="cf-receipt" class="nd-pick-input" type="file" accept="image/*"></label>' +
@@ -1716,7 +1716,6 @@ html.nd-settled .reveal {
                       (cf.fileName ? '<span class="nd-pick-name">' + esc(cf.fileName) + '</span>' : '') +
                       '</div>' +
                       '</div>' +
-                      transferBlock() +
                       '<div class="nd-actions" style="margin-top:14px">' +
                       '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-csubmit="1">' + (cf.busy ? 'بيتحفظ…' : 'تأكيد المساهمة') + '</button>' +
                       '<button type="button" class="nd-btn" data-ccancel="1">إلغاء</button>' +
@@ -2152,13 +2151,13 @@ html.nd-settled .reveal {
             amount_needed: Number(f.capital),
             unit_price: Number(f.unitPrice),
             collect_days: Number(f.collectDays),
-            first_unit_days: Number(f.firstUnit),
-            all_units_days: Number(f.allUnits),
+            first_unit_days: Number(f.delivery),
+            all_units_days: Number(f.delivery),
             description: f.details.trim(),
             contact_name: f.contactName.trim(),
             phone: phoneDigits(f.phone),
             email: f.email.trim(),
-            notes: f.notes.trim(),
+            notes: (f.notes.trim() ? f.notes.trim() + '\n\n' : '') + (f.benefits.trim() ? 'فوايد المشاركة للمساهم: ' + f.benefits.trim() : ''),
             photo_urls: state.photos.filter(function (p) { return p.url; }).map(function (p) { return p.url; }),
             first_unit_amount: Number(f.unitPrice) || 0
         };
@@ -2180,7 +2179,7 @@ html.nd-settled .reveal {
             };
             state.psent = true;
             state.pay = { file: null, name: '', url: '' };
-            state.pf = { name: '', owner: '', city: '', sector: '', capital: '', unitPrice: '', details: '', collectDays: '', firstUnit: '', allUnits: '', contactName: '', phone: '', email: '', notes: '' };
+            state.pf = { name: '', owner: '', city: '', sector: '', capital: '', unitPrice: '', details: '', collectDays: '', delivery: '', benefits: '', contactName: '', phone: '', email: '', notes: '' };
             state.photos = [];
             render();
             revealDone();
@@ -2213,12 +2212,9 @@ html.nd-settled .reveal {
         var collect = Number(f.collectDays);
         if (!String(f.collectDays).trim() || isNaN(collect)) e.collectDays = 'اكتب مدة التجميع بالأيام.';
         else if (collect < 15 || collect > 90) e.collectDays = 'مدة التجميع بين 15 و 90 يوم.';
-        var first = Number(f.firstUnit);
-        if (!String(f.firstUnit).trim() || isNaN(first)) e.firstUnit = 'اكتب مدة أول وحدة بالأيام.';
-        else if (first < 7) e.firstUnit = 'أقل مدة لتسليم أول وحدة 7 أيام من التحصيل.';
-        var all = Number(f.allUnits);
-        if (!String(f.allUnits).trim() || isNaN(all)) e.allUnits = 'اكتب مدة تسليم كل الوحدات بالأيام.';
-        else if (!isNaN(first) && first >= 7 && all < first) e.allUnits = 'تسليم كل الوحدات لازم يكون بعد أول وحدة.';
+        var deliv = Number(f.delivery);
+        if (!String(f.delivery).trim() || isNaN(deliv)) e.delivery = 'اكتب مدة التسليم بالأيام.';
+        else if (deliv < 7) e.delivery = 'أقل مدة للتسليم 7 أيام من التحصيل.';
         if (!f.contactName.trim()) e.contactName = 'اكتب اسم المسؤول.';
         var phone = String(f.phone).replace(/[\s-]/g, '');
         if (!phone) e.phone = 'اكتب رقم الموبايل.';
@@ -2254,9 +2250,8 @@ html.nd-settled .reveal {
             '<div class="nd-form">' +
             '<div class="st-callout"><b>قبل ما تبدأ</b>' +
             '<ul class="nd-rules">' +
-            '<li>صاحب المشروع بيدفع حساب أول قطعة قبل ما المشروع ينزل على المنصة.</li>' +
+            '<li>صاحب المشروع بيدفع تمن أول قطعة قبل ما المشروع ينزل على المنصة، والفلوس دي بتتصرف على إعلانات المشروع لجذب المساهمين.</li>' +
             '<li>المنصة بتراجع المشروع وتبعتلك إيميل بالقبول، وبعد القبول بيتم التحويل.</li>' +
-            '<li>لو المشروع ما اكتملش، بيتسترد تمن أول قطعة بعد ما المدة تخلص.</li>' +
             '</ul></div>' +
             field('p-name', 'اسم المشروع', '', e.name, input('p-name', 'name', 'text', f.name, 'مثال: طقم سفرة من خشب الزان', e.name)) +
             field('p-owner', 'صاحب المشروع أو الورشة', '', e.owner, input('p-owner', 'owner', 'text', f.owner, 'مثال: ورشة عبد الرحمن للنجارة', e.owner)) +
@@ -2273,6 +2268,7 @@ html.nd-settled .reveal {
                 '<div class="nd-paybox">' +
                 '<div class="nd-pay-amount" id="p-pay-amount">' + (unitPrice > 0 ? money(unitPrice) : '—') + '</div>' +
                 '<div class="nd-hint">ده حساب أول قطعة، وبيتحدد من سعر الوحدة اللي كتبته فوق.</div>' +
+                transferBlock() +
                 '<label class="nd-pick" for="p-pay"><span class="nd-pick-btn" id="p-pay-btn">' + (state.pay.name ? 'غيّر الصورة' : 'ارفع صورة الإيصال') + '</span>' +
                 '<input id="p-pay" class="nd-pick-input" type="file" accept="image/*"></label>' +
                 '<div class="nd-pick-preview" id="p-pay-pv"' + (state.pay.name ? '' : ' hidden') + '>' +
@@ -2280,10 +2276,11 @@ html.nd-settled .reveal {
                 (state.pay.name ? '<span class="nd-pick-name">' + esc(state.pay.name) + '</span>' : '') +
                 '</div>' +
                 '</div>') +
-            transferBlock() +
             field('p-details', 'تفاصيل المشروع', 'المنتج، المواد، طريقة التصنيع، والكمية اللي تقدر تنتجها.', e.details,
                 '<textarea id="p-details" data-field="details" placeholder="اكتب عن المنتج، المواد الخام، ومين اللي بيصنّعه." aria-invalid="' +
                 (e.details ? 'true' : 'false') + '">' + esc(f.details) + '</textarea>') +
+            field('p-benefits', 'فوايد المشاركة للمساهم', 'اكتب المساهم بيستفيد إيه من المشاركة في المشروع.', e.benefits,
+                '<textarea id="p-benefits" data-field="benefits" placeholder="مثال: قطعة من أول الإنتاج، وأولوية في الطلبات الجاية.">' + esc(f.benefits) + '</textarea>') +
             field('p-photos', 'صور المشروع', '', '',
                 '<label class="nd-pick" for="p-photos"><span class="nd-pick-btn">ارفع صور المشروع</span>' +
                 '<input id="p-photos" class="nd-pick-input" type="file" accept="image/*" multiple data-photos="1"></label>' +
@@ -2292,11 +2289,8 @@ html.nd-settled .reveal {
                 '<div class="nd-error" id="p-photoerr" role="alert"' + (state.photoError ? '' : ' hidden') + '>' + esc(state.photoError) + '</div>') +
             field('p-collect', 'مدة التجميع', 'بين 15 و 90 يوم. المبلغ لازم يتجمع كله في المدة دي.', e.collectDays,
                 input('p-collect', 'collectDays', 'number', f.collectDays, '45', e.collectDays)) +
-            '<div class="nd-window"><div class="nd-window-title">مدة التسليم</div>' +
-            '<div class="nd-hint">بتتحسب من يوم ما التحصيل يخلص.</div><div class="nd-grid2">' +
-            field('p-first', 'أول وحدة', '', e.firstUnit, input('p-first', 'firstUnit', 'number', f.firstUnit, '60', e.firstUnit)) +
-            field('p-all', 'كل الوحدات', '', e.allUnits, input('p-all', 'allUnits', 'number', f.allUnits, '120', e.allUnits)) +
-            '</div></div>' +
+            field('p-delivery', 'مدة التسليم', 'بتتحسب من يوم ما التحصيل يخلص.', e.delivery,
+                input('p-delivery', 'delivery', 'number', f.delivery, '60', e.delivery)) +
             '<div class="nd-window"><div class="nd-window-title">بيانات التواصل</div>' +
             '<div class="nd-hint">عشان المنصة ترجعلك على الطلب.</div>' +
             field('p-contact', 'اسم المسؤول', '', e.contactName, input('p-contact', 'contactName', 'text', f.contactName, 'الاسم بالكامل', e.contactName)) +
@@ -2313,7 +2307,7 @@ html.nd-settled .reveal {
                 '<li>المشروع: ' + esc(state.sent.name) + '</li><li>' + esc(state.sent.sector) + ' · ' + esc(state.sent.city) + '</li>' +
                 '<li>المبلغ: ' + money(Number(state.sent.capital)) + ' · الوحدة: ' + money(Number(state.sent.unitPrice)) + ' · عدد الوحدات ' + num(unitCountOf(state.sent)) + '</li>' +
                 '<li>التجميع: ' + days(Number(state.sent.collectDays)) + '</li>' +
-                '<li>التسليم: أول وحدة بعد ' + days(Number(state.sent.firstUnit)) + '، وكل الوحدات بعد ' + days(Number(state.sent.allUnits)) + ' من التحصيل</li>' +
+                '<li>التسليم: بعد ' + days(Number(state.sent.allUnits)) + ' من التحصيل</li>' +
                 '<li>الصور: ' + num((state.sent.photos || []).length) + '</li>' +
                 '<li>حساب أول قطعة: ' + money(Number(state.sent.payAmount || 0)) + ' — الإيصال مرفوع</li></ul>' +
                 '<p class="nd-muted">المنصة بتراجع الطلب وبترد عليك على <a class="st-link-underline" href="' + telHref(state.sent.phone) + '">' + esc(fmtPhone(state.sent.phone)) + '</a>.</p></div>' : '') +
@@ -2326,15 +2320,21 @@ html.nd-settled .reveal {
             'المساهم بيدفع تمن وحدات من منتج لسه ما اتصنعش. المنصة بتحفظ الفلوس، بتراجع المشروع، وبتدير التنفيذ لحد التسليم.') +
             group('الفلوس', 'مسار الفلوس', cards([
                 { icon: 'money', title: 'المساهم يختار ويدفع', text: 'بيختار عدد الوحدات ويدفع تمنها.' },
-                { icon: 'shield', title: 'الفلوس محفوظة عند المنصة', text: 'الفلوس بتتحفظ في حساب المنصة، ومش بتوصل لصاحب المشروع قبل التسليم.' },
+                { icon: 'shield', title: 'الفلوس محفوظة عند المنصة', text: 'الفلوس بتتحفظ في حساب المنصة لحد ما مدة التجميع تخلص، ومش بتوصل لصاحب المشروع قبل كده.' },
                 { icon: 'clock', title: 'التجميع بيقفل في ميعاده', text: 'المشروع بيقفل التجميع في آخر مدة التجميع اللي حددها صاحبه.' },
                 { icon: 'box', title: 'تصنيع وتسليم', text: 'بعد التحصيل، صاحب المشروع بيصنّع ويسلّم، والمنصة بتتابع التنفيذ.' }
             ], { numbered: true })) +
+            group('بعد التحصيل', 'التصنيع والتسليم',
+                '<div class="st-panel"><ul class="nd-rules">' +
+                '<li>بعد ما التحصيل يخلص، صاحب المشروع بيصنّع ويسلّم.</li>' +
+                '<li>المنصة بتدير التنفيذ وتتابع مع صاحب المشروع خلال مدة التصنيع.</li>' +
+                '<li>المنصة بتسلّم الفلوس لصاحب المشروع بعد أخذ ضمانات حقيقية تثبت قدرته على التنفيذ.</li>' +
+                '<li>المنصة شريكة في المشروع بنسبة من ١٪ لـ١٠٪ حسب المشروع، مقابل إدارة التنفيذ والمتابعة.</li>' +
+                '</ul></div>') +
             group('القواعد', 'قواعد المنصة', cards([
                 { icon: 'receipt', title: 'حساب أول قطعة الأول', text: 'صاحب المشروع لازم يدفع حساب أول قطعة قبل ما المشروع ينزل على المنصة.' },
-                { icon: 'mail', title: 'مراجعة وإيميل قبول', text: 'المنصة بتراجع المشروع وتبعتله إيميل بالقبول، وبعد القبول بيتم التحويل.' },
-                { icon: 'shield', title: 'استرداد لو ما اكتملش', text: 'لو المشروع ما اكتملش، بيتسترد تمن أول قطعة بعد ما المدة تخلص.' }
-            ], { cols: 3 })) +
+                { icon: 'mail', title: 'مراجعة وإيميل قبول', text: 'المنصة بتراجع المشروع وتبعتله إيميل بالقبول، وبعد القبول بيتم التحويل.' }
+            ], { cols: 2 })) +
             group('المراجعة', 'قبل النشر', cards([
                 { icon: 'check', title: 'كل طلب بيتشاف قبل النشر', text: 'التكلفة والكميات، سعر الوحدة، مدة التصنيع، ومدة التسليم اللي وعد بيها صاحب المشروع. المشروع اللي أرقامه مش متماسكة مش بينشر.' }
             ])) +
@@ -2342,7 +2342,7 @@ html.nd-settled .reveal {
                 { icon: 'shield', title: 'لو المشروع فشل', text: 'المبلغ بيرجع كامل للمساهم.' },
                 { icon: 'clock', title: 'لو التسليم اتأخر', text: 'المساهم بياخد تعويض مالي.' },
                 { icon: 'check', title: 'لو المنتج مش زي الوصف', text: 'المساهم بياخد تعويض مالي.' },
-                { icon: 'users', title: 'مسؤولية التسليم', text: 'على المنصة، مقابل 10% ملكية في الشركة.' }
+                { icon: 'users', title: 'مسؤولية التسليم', text: 'على المنصة، وهي شريكة في المشروع بنسبة من ١٪ لـ١٠٪ حسب المشروع، مقابل إدارة التنفيذ والمتابعة.' }
             ], { numbered: false }) +
                 '<div class="st-callout"><b>الحد الأدنى</b>أقل مبلغ للمشروع 50,000 جنيه، وأكتر مبلغ 5,000,000 جنيه.</div>') +
             '<div class="nd-actions" style="margin-top:28px"><a class="nd-btn nd-btn-primary" href="#/projects">شوف المشاريع</a>' +

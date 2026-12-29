@@ -2396,7 +2396,7 @@ html.nd-settled .reveal {
             '</div>';
     }
 
-    var SITE_ROOT = 'https://albarakafoodstrade-oss.github.io/sndaa-masr/';
+    var SITE_ROOT = 'https://sina3a-arabia.com/';
 
     function sendReset(email) {
         return fetch(SB.url + '/auth/v1/recover', {
@@ -2821,7 +2821,7 @@ html.nd-settled .reveal {
                     '&refresh_token=' + encodeURIComponent(window.__AUTH__.session.refresh_token || '') +
                     '&type=recovery';
             }
-            location.replace('/sndaa-masr/admin.html' + (keep ? (keep.charAt(0) === '#' ? keep : '#' + keep) : ''));
+            location.replace('/admin.html' + (keep ? (keep.charAt(0) === '#' ? keep : '#' + keep) : ''));
             return;
         }
         var mode = ev.target.closest ? ev.target.closest('[data-authmode]') : null;

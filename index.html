@@ -1395,6 +1395,9 @@ html.nd-settled .reveal {
 .nd-lang-btn{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--nd-ink2);font-family:inherit;font-size:13px;font-weight:600;line-height:1;min-width:34px;min-height:34px;padding:0 8px;border-radius:999px;cursor:pointer;transition:background 0.18s ease,color 0.18s ease}
 .nd-lang-btn[aria-pressed='true']{background:var(--nd-accent-soft);color:var(--nd-accent-ink)}
 .nd-lang-btn:focus-visible{outline:2px solid var(--nd-accent);outline-offset:2px}
+/* الحقول والأزرار جوه الفورمز تفضل جوه الكارت في الاتجاهين */
+.nd-form .nd-btn,.nd-cform .nd-btn,.nd-form .nd-pick-btn,.nd-cform .nd-pick-btn,.nd-btn-wide{box-sizing:border-box;max-width:100%}
+.nd-form,.nd-cform{max-width:100%}
 @media (max-width:430px){.nd-lang-btn{min-width:32px;min-height:32px;font-size:12px;padding:0 6px}}
 html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[type='tel'],html[dir='ltr'] .nd-form input[type='email'],html[dir='ltr'] .nd-cform input[type='number'],html[dir='ltr'] .nd-cform input[type='tel'],html[dir='ltr'] .nd-cform input[type='email']{text-align:left}
 </style>
@@ -2464,7 +2467,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             return r.text().then(function (t) {
                 var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
                 if (!r.ok) throw new Error((j && (j.msg || j.message || j.error_description)) || ('HTTP ' + r.status));
-                return true;
+                return j || {};
             });
         });
     }
@@ -2477,6 +2480,22 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         var fail = function (e) {
             if (msg) msg.innerHTML = '<div class="nd-error" role="alert">' + esc(e.message || t('auth.problem')) + '</div>';
         };
+        /* شاشة كلمة السر الجديدة: مفيش خانة إيميل فيها، فمش بنطلب إيميل هنا */
+        if (which === 'reset') {
+            if (pass.length < 8) { fail(new Error(t('auth.passShort'))); return; }
+            if (msg) msg.innerHTML = '<div class="nd-hint">' + t('auth.saving') + '</div>';
+            setPasswordWithSession(pass).then(function (user) {
+                if (user && user.email && AUTH.session) {
+                    AUTH.session.email = user.email;
+                    try { localStorage.setItem('sndaa_session', JSON.stringify(AUTH.session)); } catch (e) {}
+                }
+                state.authMode = '';
+                state.recoveryHash = '';
+                location.hash = '#/account';
+                render();
+            }).catch(fail);
+            return;
+        }
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { fail(new Error(t('auth.emailInvalid'))); return; }
         if (which === 'up' && pass.length < 8) { fail(new Error(t('auth.passShort'))); return; }
         if (msg) msg.innerHTML = '<div class="nd-hint">' + t('auth.saving') + '</div>';
@@ -2500,15 +2519,6 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
                         '</div>';
                 }
             });
-            return;
-        }
-        if (which === 'reset') {
-            if (pass.length < 8) { fail(new Error(t('auth.passShort'))); return; }
-            setPasswordWithSession(pass).then(function () {
-                state.authMode = '';
-                location.hash = '#/account';
-                render();
-            }).catch(fail);
             return;
         }
         if (which === 'up') signUpUser(email.trim(), pass, name.trim()).then(go).catch(fail);

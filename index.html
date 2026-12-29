@@ -2493,7 +2493,12 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
                 state.recoveryHash = '';
                 location.hash = '#/account';
                 render();
-            }).catch(fail);
+            }).catch(function (e) {
+                var m = String((e && e.message) || '');
+                if (/jwt|token|session|expired|invalid claim/i.test(m)) { fail(new Error(t('auth.badLink'))); return; }
+                if (/password/i.test(m)) { fail(new Error(t('auth.passWeak'))); return; }
+                fail(e);
+            });
             return;
         }
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { fail(new Error(t('auth.emailInvalid'))); return; }

@@ -239,14 +239,14 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
 <script>
 (function () {
   'use strict';
-  var SB_URL = 'https://iowmhytbpwgxtdnwmroi.supabase.co';
+  var SB_URL = 'https://ypfeoeasmtmplzvknmcm.supabase.co';
   /* وجهة التحويل: نفس القيمة اللي في index.html */
   var TRANSFER = { wallet: '', account: '' };
   function transferText() {
     if (!TRANSFER.account) return '';
     return TRANSFER.wallet + ' · ' + fmtPhone(TRANSFER.account);
   }
-  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlvd21oeXRicHdneHRkbndtcm9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyNDMxNTMsImV4cCI6MjExMzgxOTE1M30.qijfkHeVR_bqiC-k8kgZtV6FKnGCQFdHFbNCLGnnVsk';
+  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwZmVvZWFzbXRtcGx6dmtubWNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NzE1NDYsImV4cCI6MjExNDE0NzU0Nn0.8bKaQ1A2n-Td3SWlN4FmaMzLbv7c-VD9bCU5BbwvyIk';
   var SECTORS = ["الأثاث والخشب","النسيج والسجاد","الأغذية والمحفوظات","الجلود والأحذية","الملابس والموضة","الحرف اليدوية","الأدوات المنزلية","مستحضرات التجميل والعناية","الصناعات المعدنية","مواد البناء","التعبئة والتغليف","الإلكترونيات","مستلزمات الأطفال","الزراعة والمنتجات الزراعية","الرياضة واللياقة"];
   var GOVS = ["القاهرة","الجيزة","الإسكندرية","دمياط","الدقهلية","الشرقية","القليوبية","كفر الشيخ","الغربية","المنوفية","البحيرة","الإسماعيلية","بورسعيد","السويس","شمال سيناء","جنوب سيناء","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","البحر الأحمر","الوادي الجديد","مطروح"];
 

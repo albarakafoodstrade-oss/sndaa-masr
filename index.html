@@ -2476,14 +2476,18 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         var email = (document.getElementById('a-email') || {}).value || '';
         var pass = (document.getElementById('a-pass') || {}).value || '';
         var name = (document.getElementById('a-name') || {}).value || '';
-        var msg = document.getElementById('a-msg');
+        /* الصندوق بيتغير لو الصفحة اتعملها render وهي بتبعت، فبنجيبه في كل مرة */
+        var msgBox = function () { return document.getElementById('a-msg'); };
+        var msg = msgBox();
         var fail = function (e) {
-            if (msg) msg.innerHTML = '<div class="nd-error" role="alert">' + esc(e.message || t('auth.problem')) + '</div>';
+            var box = msgBox();
+            if (box) box.innerHTML = '<div class="nd-error" role="alert">' + esc(e.message || t('auth.problem')) + '</div>';
         };
         /* شاشة كلمة السر الجديدة: مفيش خانة إيميل فيها، فمش بنطلب إيميل هنا */
         if (which === 'reset') {
             if (pass.length < 8) { fail(new Error(t('auth.passShort'))); return; }
-            if (msg) msg.innerHTML = '<div class="nd-hint">' + t('auth.saving') + '</div>';
+            var box0 = msgBox();
+            if (box0) box0.innerHTML = '<div class="nd-hint">' + t('auth.saving') + '</div>';
             setPasswordWithSession(pass).then(function (user) {
                 if (user && user.email && AUTH.session) {
                     AUTH.session.email = user.email;
@@ -2515,11 +2519,13 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         };
         if (which === 'send') {
             sendReset(email.trim()).then(function () {
-                if (msg) msg.innerHTML = t('auth.resetSent');
+                var box1 = msgBox();
+                if (box1) box1.innerHTML = t('auth.resetSent');
             }).catch(function (e) {
                 var busy = e.status === 429 || /rate|limit|too many/i.test(String(e.message || ''));
-                if (msg) {
-                    msg.innerHTML = '<div class="nd-error" role="alert">' +
+                var box2 = msgBox();
+                if (box2) {
+                    box2.innerHTML = '<div class="nd-error" role="alert">' +
                         (busy ? t('auth.busy') : t('auth.sendFailed', { msg: esc(e.message || t('auth.issue')) })) +
                         '</div>';
                 }

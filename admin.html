@@ -239,6 +239,8 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
 <script>
 (function () {
   'use strict';
+  var APP_VERSION = '2026-12-29.3';
+
   var SB_URL = 'https://ypfeoeasmtmplzvknmcm.supabase.co';
   /* وجهة التحويل: نفس القيمة اللي في index.html */
   var TRANSFER = { wallet: '', account: '' };
@@ -291,6 +293,50 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
       var raw = sessionStorage.getItem('sndaa_admin');
       return raw ? JSON.parse(raw) : null;
     } catch (e) { return null; }
+  }
+
+  function validateSession() {
+    if (!session || !session.access_token) return Promise.resolve(false);
+    return fetch(SB_URL + '/auth/v1/user', {
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + session.access_token }
+    }).then(function (r) {
+      if (r.ok) return true;
+      if (r.status === 401 || r.status === 403) {
+        if (!session.refresh_token) return false;
+        return fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', {
+          method: 'POST',
+          headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: session.refresh_token })
+        }).then(function (r2) {
+          if (!r2.ok) return false;
+          return r2.json().then(function (j) {
+            saveSession({
+              access_token: j.access_token,
+              refresh_token: j.refresh_token || '',
+              email: (j.user && j.user.email) || session.email,
+              expires_at: Date.now() + (j.expires_in || 3600) * 1000
+            });
+            return true;
+          });
+        }).catch(function () { return false; });
+      }
+      return true;
+    }).catch(function () { return true; });
+  }
+
+  function checkForUpdate() {
+    return fetch('/version.txt?ts=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (txt) {
+        var v = String(txt || '').trim();
+        if (!v || v === APP_VERSION) return;
+        var key = 'sndaa_admin_reloaded_' + v;
+        try {
+          if (sessionStorage.getItem(key)) return;
+          sessionStorage.setItem(key, '1');
+        } catch (e) {}
+        location.reload();
+      }).catch(function () {});
   }
 
   function authHeaders() {
@@ -1103,8 +1149,18 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
     var existing = loadSession();
     if (existing && existing.access_token) {
       session = existing;
-      showSignedIn();
+      validateSession().then(function (ok) {
+        if (ok) {
+          showSignedIn();
+        } else {
+          saveSession(null);
+          $('signin').classList.remove('ad-hidden');
+        }
+      });
     }
+    checkForUpdate();
+    setInterval(checkForUpdate, 300000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkForUpdate(); });
   }
 })();
 </script>

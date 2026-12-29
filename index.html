@@ -1898,6 +1898,8 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 
     /* ---------- data ---------- */
 
+    var APP_VERSION = '2026-12-29.3';
+
     var SB = { url: 'https://ypfeoeasmtmplzvknmcm.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwZmVvZWFzbXRtcGx6dmtubWNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NzE1NDYsImV4cCI6MjExNDE0NzU0Nn0.8bKaQ1A2n-Td3SWlN4FmaMzLbv7c-VD9bCU5BbwvyIk' };
 
     /* ---------- accounts ---------- */
@@ -1946,6 +1948,54 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         }).then(function (j) { authSave(j); return AUTH.session; });
     }
 
+    function checkForUpdate() {
+        return fetch('/version.txt?ts=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.text() : null; })
+            .then(function (txt) {
+                var v = String(txt || '').trim();
+                if (!v || v === APP_VERSION) return;
+                var key = 'sndaa_reloaded_' + v;
+                try {
+                    if (sessionStorage.getItem(key)) return;
+                    sessionStorage.setItem(key, '1');
+                } catch (e) {}
+                location.reload();
+            }).catch(function () {});
+    }
+
+    function authValidate() {
+        if (!AUTH.session) return Promise.resolve(false);
+        var tok = AUTH.session.access_token;
+        return fetch(SB.url + '/auth/v1/user', {
+            headers: { 'apikey': SB.key, 'Authorization': 'Bearer ' + tok }
+        }).then(function (r) {
+            if (r.ok) {
+                return r.json().then(function (u) {
+                    if (u && u.email) {
+                        AUTH.user = u;
+                        if (AUTH.session) { AUTH.session.email = u.email; }
+                        try { localStorage.setItem('sndaa_session', JSON.stringify(AUTH.session)); } catch (e) {}
+                    }
+                    return false;
+                });
+            }
+            if (r.status === 401 || r.status === 403) {
+                var rt = AUTH.session && AUTH.session.refresh_token;
+                if (!rt) { authClear(); return true; }
+                return fetch(SB.url + '/auth/v1/token?grant_type=refresh_token', {
+                    method: 'POST',
+                    headers: { 'apikey': SB.key, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ refresh_token: rt })
+                }).then(function (r2) {
+                    if (r2.ok) return r2.json().then(function (j) { authSave(j); return false; });
+                    if (r2.status === 400 || r2.status === 401 || r2.status === 403) { authClear(); return true; }
+                    return false;
+                }).catch(function () { return false; });
+            }
+            return false;
+        }).catch(function () { return false; });
+    }
+
     function authToken() {
         if (!AUTH.session) return Promise.reject(new Error(t('auth.needLogin')));
         if (Date.now() < AUTH.session.expires_at) return Promise.resolve(AUTH.session.access_token);
@@ -1967,6 +2017,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
                     var d = null;
                     try { d = t ? JSON.parse(t) : null; } catch (e) {}
                     if (!r.ok) {
+                        if (r.status === 401) authClear();
                         var err = new Error((d && (d.message || d.msg)) || ('HTTP ' + r.status));
                         err.status = r.status;
                         throw err;
@@ -2966,6 +3017,10 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
     authRestore();
     applyStaticText();
     render();
+    authValidate().then(function (cleared) { if (cleared) render(); });
+    checkForUpdate();
+    setInterval(checkForUpdate, 300000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkForUpdate(); });
     loadPublished();
 
     setTimeout(function () {

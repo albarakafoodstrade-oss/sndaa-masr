@@ -2562,6 +2562,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
                     var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
                     var e = new Error((j && (j.msg || j.message || j.error_description)) || ('HTTP ' + r.status));
                     e.status = r.status;
+                    e.code = (j && (j.error_code || j.code)) || '';
                     throw e;
                 });
             }
@@ -2608,10 +2609,11 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             sendReset(email.trim()).then(function () {
                 if (msg) msg.innerHTML = t('auth.resetSent');
             }).catch(function (e) {
+                var limited = e.code === 'over_email_send_rate_limit';
                 var busy = e.status === 429 || /rate|limit|too many/i.test(String(e.message || ''));
                 if (msg) {
                     msg.innerHTML = '<div class="nd-error" role="alert">' +
-                        (busy ? t('auth.busy') : t('auth.sendFailed', { msg: esc(e.message || t('auth.issue')) })) +
+                        (limited ? t('auth.waitMinute') : busy ? t('auth.busy') : t('auth.sendFailed', { msg: esc(e.message || t('auth.issue')) })) +
                         '</div>';
                 }
             });

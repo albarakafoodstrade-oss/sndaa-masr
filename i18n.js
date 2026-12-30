@@ -285,6 +285,7 @@
         'auth.saving': ['بيتحفظ…', 'Saving…'],
         'auth.resetSent': ['<div class="nd-done" role="status"><div class="nd-done-title">بعتنالك لينك على إيميلك</div><p>افتح اللينك من الإيميل وحدّد كلمة سر جديدة. اللينك صالح لمدة ساعة.</p></div>', '<div class="nd-done" role="status"><div class="nd-done-title">We sent a link to your email</div><p>Open the link in the email and set a new password. The link is valid for one hour.</p></div>'],
         'auth.busy': ['الإرسال مشغول دلوقتي. جرّب تاني بعد شوية.', 'Sending is busy right now. Try again in a little while.'],
+        'auth.waitMinute': ['استنى دقيقة وجرب تاني.', 'Wait a minute, then try again.'],
         'auth.sendFailed': ['اللينك مابعتش: {msg}', 'The link was not sent: {msg}'],
         'auth.issue': ['مشكلة.', 'a problem'],
         'sub.status.new': ['قيد المراجعة', 'Under review'],

@@ -1686,6 +1686,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
     function card(p) {
         var percent = pct(p);
         return '<a class="nd-card nd-pcard" href="#/projects/' + p.id + '">' +
+            (p.image ? '<div class="nd-card-img"><img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy"></div>' : '') +
             '<div class="nd-pcard-top">' +
                 '<span class="nd-pcard-ico">' + (ICONS[sectorIcon(p.sector)] || ICONS.box) + '</span>' +
                 '<div class="nd-pcard-id">' +

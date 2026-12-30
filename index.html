@@ -3209,8 +3209,8 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
     var app = document.getElementById('app');
     if (app && window.MutationObserver) new MutationObserver(apply).observe(app, { childList: true, subtree: true });
     apply();
-  gtag('event', 'page_view', {page_path: location.pathname + location.hash, page_location: location.href, page_title: document.title});
-  window.addEventListener('hashchange', function () { gtag('event', 'page_view', {page_path: location.pathname + location.hash, page_location: location.href, page_title: document.title}); });
+  gtag('event', 'page_view', {page_path: location.pathname + location.hash, page_location: location.origin + (location.hash.slice(1) || '/'), page_title: document.title});
+  window.addEventListener('hashchange', function () { gtag('event', 'page_view', {page_path: location.pathname + location.hash, page_location: location.origin + (location.hash.slice(1) || '/'), page_title: document.title}); });
     setTimeout(apply, 0);
 })();
 </script>

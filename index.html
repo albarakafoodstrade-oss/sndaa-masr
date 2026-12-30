@@ -7,7 +7,7 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'G-XMX0W0BMG0');
+  gtag('config', 'G-XMX0W0BMG0', {page_path: location.pathname + location.hash});
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3209,6 +3209,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
     var app = document.getElementById('app');
     if (app && window.MutationObserver) new MutationObserver(apply).observe(app, { childList: true, subtree: true });
     apply();
+  window.addEventListener('hashchange', function () { gtag('event', 'page_view', {page_path: location.pathname + location.hash, page_location: location.href, page_title: document.title}); });
     setTimeout(apply, 0);
 })();
 </script>

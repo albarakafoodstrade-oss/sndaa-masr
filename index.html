@@ -7,7 +7,7 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'G-XMX0W0BMG0', {page_path: location.pathname + location.hash, send_page_view: false});
+  gtag('config', 'G-XMX0W0BMG0', {send_page_view: false});
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1497,6 +1497,11 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 <script>(function () {
     var D = window.__DATA__;
 
+    /* ---------- تحليلات: أحداث GA4 ---------- */
+    function ga(name, params) {
+        try { if (typeof gtag === 'function') gtag('event', name, params || {}); } catch (e) {}
+    }
+
     /* ---------- اللغة: عربي افتراضي، وإنجليزي لو الزاير اختاره قبل كده ---------- */
     var LOC = window.__LOC__ = { lang: 'ar' };
     try { if (localStorage.getItem('sndaa_lang') === 'en') LOC.lang = 'en'; } catch (e) {}
@@ -2129,6 +2134,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
                 var j = null;
                 try { j = t ? JSON.parse(t) : null; } catch (e) {}
                 if (!r.ok) throw new Error((j && (j.msg || j.error_description || j.message)) || ('HTTP ' + r.status));
+                ga('sign_up', { method: 'email' });
                 if (!j || !j.access_token) throw new Error(t('auth.confirmEmail'));
                 authSave(j);
             });
@@ -2325,7 +2331,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             photo_urls: state.photos.filter(function (p) { return p.url; }).map(function (p) { return p.url; }),
             first_unit_amount: Number(f.unitPrice) || 0
         };
-        uploadReceipt(payFile).then(function (payPath) {
+        uploadReceipt(payFile, 'project_first_unit').then(function (payPath) {
             body.first_unit_receipt = payPath;
             return authFetch('/rest/v1/submissions', {
                 method: 'POST',
@@ -2333,6 +2339,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
                 body: body
             });
         }).then(function () {
+            ga('submit_project', { sector: body.sector, governorate: body.governorate, amount_needed: body.amount_needed, unit_price: body.unit_price });
             state.sending = false;
             state.sent = {
                 name: body.name, city: body.governorate, sector: body.sector,
@@ -2802,7 +2809,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         } catch (e) { return ''; }
     }
 
-    function uploadReceipt(file) {
+    function uploadReceipt(file, context) {
         var stamp = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
         return authToken().then(function (tok) {
             var uid = uidFromToken(tok);
@@ -2827,6 +2834,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
                             throw new Error(t('upload.receiptFailed', { code: r.status, msg: (x || '').slice(0, 120) }));
                         });
                     }
+                    ga('upload_receipt', { context: context || 'unknown' });
                     return path;
                 });
             });
@@ -2850,7 +2858,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         cf.busy = true; cf.error = '';
         render();
         var file = cf.file;
-        uploadReceipt(file).then(function (path) {
+        uploadReceipt(file, 'contribution').then(function (path) {
             return authFetch('/rest/v1/contributions', {
                 method: 'POST',
                 headers: { 'Prefer': 'return=minimal' },
@@ -2864,6 +2872,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
                 }
             });
         }).then(function () {
+            ga('contribution', { value: units * p.unitPrice, currency: 'EGP', units: units, project_id: p.id, project_name: p.name || '' });
             state.cform = null;
             state.contribute = { pid: p.id, units: units, amount: units * p.unitPrice };
             render();
@@ -3209,9 +3218,50 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
     var app = document.getElementById('app');
     if (app && window.MutationObserver) new MutationObserver(apply).observe(app, { childList: true, subtree: true });
     apply();
-  gtag('event', 'page_view', {page_path: location.pathname + location.hash, page_location: location.origin + (location.hash.slice(1) || '/'), page_title: document.title});
-  window.addEventListener('hashchange', function () { gtag('event', 'page_view', {page_path: location.pathname + location.hash, page_location: location.origin + (location.hash.slice(1) || '/'), page_title: document.title}); });
     setTimeout(apply, 0);
+
+    /* ---------- GA4: مسار صفحة افتراضي لكل شاشة ---------- */
+    var gaLast = '', gaTries = 0;
+    function gaProject(id) {
+        var list = (window.__DATA__ && window.__DATA__.projects) || [];
+        for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i];
+        return null;
+    }
+    function gaPage() {
+        var h = location.hash.replace(/^#/, '') || '/';
+        if (h.indexOf('/projects/') === 0) {
+            var id = h.slice('/projects/'.length);
+            if (!id) return null;
+            var p = gaProject(id);
+            if (!p) return null;
+            var L = lang();
+            return {
+                path: '/projects/' + id,
+                title: (p.name || '') + (L === 'en' ? ' — Sina3a Arabia' : ' — صناعة عربية'),
+                extra: { project_id: String(id), project_name: p.name || '' }
+            };
+        }
+        var m = M[h];
+        if (!m) return null;
+        return { path: h, title: m[lang()].t, extra: {} };
+    }
+    function gaTrack() {
+        var i = gaPage();
+        if (!i) { if (gaTries < 8) { gaTries++; setTimeout(gaTrack, 350); } return; }
+        gaTries = 0;
+        if (i.path === gaLast) return;
+        gaLast = i.path;
+        var params = {
+            page_path: i.path,
+            page_title: i.title,
+            page_location: location.origin + i.path + (location.search || '')
+        };
+        for (var k in i.extra) params[k] = i.extra[k];
+        try { if (typeof gtag === 'function') gtag('event', 'page_view', params); } catch (e) {}
+    }
+    window.__gaTrack = gaTrack;
+    window.addEventListener('hashchange', function () { gaLast = ''; gaTries = 0; setTimeout(gaTrack, 0); });
+    gaTrack();
 })();
 </script>
 </body>

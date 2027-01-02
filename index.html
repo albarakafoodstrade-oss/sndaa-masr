@@ -1463,6 +1463,10 @@ html.nd-settled .reveal {
 .nd-tier-row input{flex:1;min-width:0}
 .nd-tier-sep{color:var(--nd-ink2);font-size:13px}
 .nd-tier-x{border:1px solid var(--nd-line);background:var(--nd-surface);border-radius:9px;width:36px;height:36px;line-height:1;font-size:16px;color:var(--nd-ink2);cursor:pointer;flex:none}
+.nd-offer .nd-card-img{margin:0 0 10px;border-radius:12px;overflow:hidden}
+.nd-offer .nd-card-img img{width:100%;height:150px;object-fit:cover;display:block}
+.nd-ship{align-self:flex-start;margin-top:2px}
+.st-terms ul{margin:6px 0 0;padding-inline-start:18px}
 .st-fee b{margin:0;font-size:15.5px;font-weight:700;color:var(--nd-ink)}
 .st-card.wide{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 16px;padding:20px 22px}
 .st-card.wide .st-card-ico{grid-column:1;grid-row:1/span 2}
@@ -1524,7 +1528,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 </noscript>
 
 </div>
-<script src="i18n.js?v=2027-01-02.7"></script>
+<script src="i18n.js?v=2027-01-02.8"></script>
 <script>window.__DATA__ = {"projects": [], "sectors": ["الأثاث والخشب", "النسيج والسجاد", "الأغذية والمحفوظات", "الجلود والأحذية", "الملابس والموضة", "الحرف اليدوية", "الأدوات المنزلية", "مستحضرات التجميل والعناية", "الصناعات المعدنية", "مواد البناء", "التعبئة والتغليف", "الإلكترونيات", "مستلزمات الأطفال", "الزراعة والمنتجات الزراعية", "الرياضة واللياقة"], "governorates": ["القاهرة", "الجيزة", "الإسكندرية", "دمياط", "الدقهلية", "الشرقية", "القليوبية", "كفر الشيخ", "الغربية", "المنوفية", "البحيرة", "الإسماعيلية", "بورسعيد", "السويس", "شمال سيناء", "جنوب سيناء", "الفيوم", "بني سويف", "المنيا", "أسيوط", "سوهاج", "قنا", "الأقصر", "أسوان", "البحر الأحمر", "الوادي الجديد", "مطروح"]};</script>
 <script>(function () {
     var D = window.__DATA__;
@@ -1618,7 +1622,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         cf: { name: '', phone: '', email: '', city: '' },
         ce: {},
         csent: false,
-        of: { product: '', type: '', merchant: '', qty: '', price: '', tiers: [], deadline: '', lead: '', contact: '', phone: '', email: '', notes: '' },
+        of: { product: '', type: '', merchant: '', qty: '', price: '', tiers: [], deadline: '', lead: '', shipping: '', photos: [], contact: '', phone: '', email: '', notes: '' },
         oe: {},
         ofOpen: false,
         ofSent: false,
@@ -1781,6 +1785,15 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             }).join('') + '</select>';
     }
 
+    function offerThumbsHtml() {
+        return (state.of.photos || []).map(function (ph, i) {
+            return '<div class="nd-thumb">' +
+                (ph.url ? '<img src="' + esc(ph.url) + '" alt="">' : '<div class="nd-thumb-busy">' + t('photo.uploading') + '</div>') +
+                '<button type="button" class="nd-thumb-x" data-offerdrop="' + i + '" aria-label="' + t('photo.remove') + '">×</button>' +
+                '</div>';
+        }).join('');
+    }
+
     function offerById(id) {
         var list = D.offers || [];
         for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
@@ -1834,6 +1847,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             '<p class="nd-hint" id="r-total">' + appliedPriceText(o, f.units) + '</p>' +
             oField('r-name', t('offers.yourName'), oInput('r-name', 'name', 'text', f.name, t('reg.contactNamePh'), f.errs.name), f.errs.name) +
             oField('r-phone', t('offers.phone'), oInput('r-phone', 'phone', 'tel', f.phone, '01000000000', f.errs.phone), f.errs.phone) +
+            oField('r-address', t('offers.address'), '<textarea id="r-address" data-field="address" placeholder="' + t('offers.addressPh') + '">' + esc(f.address || '') + '</textarea>', f.errs.address) +
             '<div class="nd-actions">' +
             '<button type="button" class="nd-btn nd-btn-primary" data-resubmit="1">' + (f.busy ? t('offers.sending') : t('offers.reserveSubmit')) + '</button>' +
             '<button type="button" class="nd-btn" data-rescancel="1">' + t('offers.cancel') + '</button>' +
@@ -1851,6 +1865,9 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         var open = !!(state.rf && state.rf.offerId === o.id);
         var done = state.rsDone && state.rsDone.offerId === o.id ? state.rsDone : null;
         return '<article class="st-card nd-offer">' +
+            (o.photo_urls && o.photo_urls.length
+                ? '<div class="nd-card-img"><img src="' + esc(o.photo_urls[0]) + '" alt="' + esc(o.product_name) + '" loading="lazy"></div>'
+                : '') +
             ico(sectorIcon(o.product_type)) +
             '<h3>' + esc(o.product_name) + '</h3>' +
             (o.merchant_name ? '<p class="nd-pcard-sub">' + esc(o.merchant_name) + '</p>' : '') +
@@ -1866,11 +1883,12 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             (tiers.length ? '<div class="nd-tiers">' + tiers.map(function (x) {
                 return '<span class="nd-tier">' + t('offers.tierChip', { n: num(x.min), p: money(x.price) }) + '</span>';
             }).join('') + '</div>' : '') +
+            (o.shipping ? '<span class="nd-chip nd-ship">' + (o.shipping === 'platform' ? t('offers.shipPlatformNote') : t('offers.shipMerchantNote')) + '</span>' : '') +
             (lead > 0 ? '<p class="nd-muted">' + t('offers.lead', { v: days(lead) }) + '</p>' : '') +
             (o.notes ? '<p>' + esc(o.notes) + '</p>' : '') +
             (done
                 ? '<div class="nd-done" role="status"><div class="nd-done-title">' + t('offers.reserveDoneTitle') + '</div>' +
-                  '<p class="nd-muted">' + t('offers.reserveDoneText', { n: num(done.units), p: esc(o.product_name) }) + '</p></div>'
+                  '<p class="nd-muted">' + t('offers.reserveDoneText', { n: num(done.units), p: esc(o.product_name), price: money(done.price || 0), total: money(done.total || 0) }) + '</p></div>'
                 : open
                     ? reserveForm(o)
                     : '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-reserve="' + esc(o.id) + '">' + t('offers.reserve') + '</button>') +
@@ -1901,6 +1919,17 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             '<button type="button" class="nd-btn nd-btn-sm" data-tieradd="1">' + t('offers.tierAdd') + '</button>' +
             (e.tiers ? '<div class="nd-error" role="alert">' + e.tiers + '</div>' : '') +
             '</div>' +
+            oField('o-shipping', t('offers.fShipping'),
+                '<select id="o-shipping" data-field="shipping" aria-invalid="' + (e.shipping ? 'true' : 'false') + '">' +
+                '<option value="">' + t('offers.fShippingPh') + '</option>' +
+                '<option value="merchant"' + (f.shipping === 'merchant' ? ' selected' : '') + '>' + t('offers.shipMerchant') + '</option>' +
+                '<option value="platform"' + (f.shipping === 'platform' ? ' selected' : '') + '>' + t('offers.shipPlatform') + '</option>' +
+                '</select>', e.shipping) +
+            oField('o-photos', t('offers.fPhotos'),
+                '<label class="nd-pick" for="o-photos"><span class="nd-pick-btn">' + t('offers.fPhotosBtn') + '</span>' +
+                '<input id="o-photos" class="nd-pick-input" type="file" accept="image/*" multiple data-offerphotos="1"></label>' +
+                '<div class="nd-hint">' + t('offers.fPhotosHint') + '</div>' +
+                '<div class="nd-thumbs" id="o-thumbs">' + offerThumbsHtml() + '</div>') +
             '<div class="nd-grid2">' +
             oField('o-deadline', t('offers.fDeadline'), oInput('o-deadline', 'deadline', 'date', f.deadline, '', e.deadline), e.deadline) +
             oField('o-lead', t('offers.fLead'), oInput('o-lead', 'lead', 'number', f.lead, '14', e.lead), e.lead) +
@@ -1924,7 +1953,10 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 
     function offersSection() {
         var list = D.offers || [];
-        var fee = '<div class="st-callout st-fee"><b>' + t('offers.fee') + '</b></div>';
+        var fee = '<div class="st-callout st-fee"><b>' + t('offers.fee') + '</b></div>' +
+            '<div class="st-callout st-terms"><b>' + t('offers.termsTitle') + '</b><ul class="nd-rules">' +
+            '<li>' + t('offers.term1') + '</li><li>' + t('offers.term2') + '</li><li>' + t('offers.term3') + '</li>' +
+            '</ul></div>';
         var tail = '<div class="st-callout">' + t('offers.review') + '</div>' +
             '<div class="nd-actions" style="margin-top:16px">' +
             '<button type="button" class="nd-btn nd-btn-primary" data-offerform="1">' + t('offers.cta') + '</button>' +
@@ -2228,7 +2260,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 
     /* ---------- data ---------- */
 
-    var APP_VERSION = '2027-01-02.7';
+    var APP_VERSION = '2027-01-02.8';
 
     var SB = { url: 'https://ypfeoeasmtmplzvknmcm.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwZmVvZWFzbXRtcGx6dmtubWNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NzE1NDYsImV4cCI6MjExNDE0NzU0Nn0.8bKaQ1A2n-Td3SWlN4FmaMzLbv7c-VD9bCU5BbwvyIk' };
 
@@ -3109,6 +3141,28 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         });
     }
 
+    function uploadOfferPhoto(file) {
+        var stamp = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+        return compressImage(file).then(function (c) {
+            var body, type, ext;
+            if (c) { body = c.blob; type = c.type; ext = 'jpg'; }
+            else {
+                if (file.size > 6 * 1024 * 1024) throw new Error(t('photo.tooBig'));
+                if (!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(file.type)) throw new Error(t('photo.badType'));
+                body = file; type = file.type; ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+            }
+            var path = stamp + '-' + Math.random().toString(36).slice(2, 6) + '.' + ext;
+            return fetch(SB.url + '/storage/v1/object/offer-photos/' + path, {
+                method: 'POST',
+                headers: { 'apikey': SB.key, 'Authorization': 'Bearer ' + SB.key, 'Content-Type': type },
+                body: body
+            }).then(function (r) {
+                if (!r.ok) return r.text().then(function (x) { throw new Error(t('offers.photoFailed')); });
+                return SB.url + '/storage/v1/object/public/offer-photos/' + path;
+            });
+        });
+    }
+
     function submitContribution() {
         var cf = state.cform;
         if (!cf || cf.busy) return;
@@ -3178,6 +3232,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         else if (new Date(String(f.deadline) + 'T23:59:59').getTime() < Date.now()) e.deadline = t('val.offerDeadlinePast');
         var lead = Number(f.lead);
         if (!String(f.lead || '').trim() || isNaN(lead) || lead < 1) e.lead = t('val.offerLead');
+        if (!String(f.shipping || '').trim()) e.shipping = t('val.offerShipping');
         if (!String(f.contact || '').trim()) e.contact = t('val.contactName');
         var ph = String(f.phone || '').replace(/[\s-]/g, '');
         if (!ph) e.phone = t('val.phone');
@@ -3191,6 +3246,11 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         var f = state.of;
         state.oe = validateOffer(f);
         if (Object.keys(state.oe).length) { render(); focusFirstInvalid('o', '#offerForm'); return; }
+        if ((state.of.photos || []).some(function (p) { return !p.url; })) {
+            state.ofError = t('photo.stillUploading');
+            render();
+            return;
+        }
         state.ofSending = true;
         state.ofError = '';
         render();
@@ -3213,7 +3273,9 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
                 contact_name: f.contact.trim(),
                 phone: phoneDigits(f.phone),
                 email: String(f.email || '').trim(),
-                notes: String(f.notes || '').trim()
+                notes: String(f.notes || '').trim(),
+                shipping: String(f.shipping || '').trim(),
+                photo_urls: (state.of.photos || []).map(function (p) { return p.url; }).filter(function (u) { return !!u; })
             })
         }).then(function (r) {
             if (!r.ok) throw new Error(t('offers.sendFailed'));
@@ -3221,7 +3283,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             state.ofSending = false;
             state.ofOpen = false;
             state.ofSent = true;
-            state.of = { product: '', type: '', merchant: '', qty: '', price: '', tiers: [], deadline: '', lead: '', contact: '', phone: '', email: '', notes: '' };
+            state.of = { product: '', type: '', merchant: '', qty: '', price: '', tiers: [], deadline: '', lead: '', shipping: '', photos: [], contact: '', phone: '', email: '', notes: '' };
             state.oe = {};
             render();
             revealDone();
@@ -3233,7 +3295,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
     }
 
     function openReserveForm(id) {
-        state.rf = { offerId: id, units: '1', name: '', phone: '', errs: {}, error: '', busy: false };
+        state.rf = { offerId: id, units: '1', name: '', phone: '', address: '', errs: {}, error: '', busy: false };
         state.rsDone = null;
         render();
         var el = document.getElementById('r-units');
@@ -3251,6 +3313,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         if (!String(f.units || '').trim() || isNaN(units) || units < 1) errs.units = t('val.contribUnits');
         else if (available && units > available) errs.units = t('val.reserveOver', { n: num(available) });
         if (String(f.name || '').trim().length < 2) errs.name = t('val.name');
+        if (String(f.address || '').trim().length < 5) errs.address = t('val.address');
         var ph = String(f.phone || '').replace(/[\s-]/g, '');
         if (!ph) errs.phone = t('val.phone');
         else if (!/^01[0125][0-9]{8}$/.test(ph)) errs.phone = t('val.phoneFormat');
@@ -3266,12 +3329,16 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
                 offer_id: f.offerId,
                 units: units,
                 name: f.name.trim(),
-                phone: phoneDigits(f.phone)
+                phone: phoneDigits(f.phone),
+                address: f.address.trim(),
+                unit_price: offerPriceAt(o, units).price,
+                amount: offerPriceAt(o, units).price * units
             })
         }).then(function (r) {
             if (!r.ok) throw new Error(t('offers.sendFailed'));
             __gaEvent('offer_reservation', { offer_id: f.offerId, units: units });
-            state.rsDone = { offerId: f.offerId, units: units };
+            var apDone = offerPriceAt(o, units);
+            state.rsDone = { offerId: f.offerId, units: units, price: apDone.price, total: apDone.price * units };
             state.rf = null;
             render();
             revealDone();
@@ -3467,6 +3534,28 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             handlePhotos(ev.target.files);
             return;
         }
+        if (ev.target && ev.target.getAttribute && ev.target.getAttribute('data-offerphotos')) {
+            var ofiles = Array.prototype.slice.call(ev.target.files || []);
+            ev.target.value = '';
+            if (!ofiles.length) return;
+            var room = 6 - state.of.photos.length;
+            if (room <= 0) { state.ofError = t('offers.photosMax'); render(); return; }
+            ofiles.slice(0, room).forEach(function (f) {
+                var slot = { url: '' };
+                state.of.photos.push(slot);
+                render();
+                uploadOfferPhoto(f).then(function (url) {
+                    slot.url = url;
+                    render();
+                }).catch(function (err) {
+                    var ix = state.of.photos.indexOf(slot);
+                    if (ix > -1) state.of.photos.splice(ix, 1);
+                    state.ofError = (err && err.message) || t('offers.photoFailed');
+                    render();
+                });
+            });
+            return;
+        }
         var k = formKey(ev.target);
         if (!k) return;
         var store = k === 'p' ? state.pf : k === 'c' ? state.cf : k === 'o' ? state.of : (state.rf || {});
@@ -3506,7 +3595,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             render();
             return;
         }
-        var tgt = ev.target.closest ? ev.target.closest('[data-units],[data-join],[data-csubmit],[data-ccancel],[data-submit],[data-auth],[data-offerform],[data-offercancel],[data-offersubmit],[data-reserve],[data-rescancel],[data-resubmit],[data-tieradd],[data-tierdel]') : null;
+        var tgt = ev.target.closest ? ev.target.closest('[data-units],[data-join],[data-csubmit],[data-ccancel],[data-submit],[data-auth],[data-offerform],[data-offercancel],[data-offersubmit],[data-reserve],[data-rescancel],[data-resubmit],[data-tieradd],[data-tierdel],[data-offerdrop]') : null;
         if (!tgt) return;
         if (tgt.hasAttribute('data-units')) {
             state.unitsBy[state.pid] = tgt.getAttribute('data-units');
@@ -3561,6 +3650,9 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             if (lastMin) { try { lastMin.focus({ preventScroll: true }); } catch (e3) { lastMin.focus(); } }
         } else if (tgt.hasAttribute('data-tierdel')) {
             state.of.tiers.splice(Number(tgt.getAttribute('data-tierdel')), 1);
+            render();
+        } else if (tgt.hasAttribute('data-offerdrop')) {
+            state.of.photos.splice(Number(tgt.getAttribute('data-offerdrop')), 1);
             render();
         }
     });

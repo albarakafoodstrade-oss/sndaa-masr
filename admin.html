@@ -255,7 +255,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '2027-01-02.7';
+  var APP_VERSION = '2027-01-02.8';
 
   var SB_URL = 'https://ypfeoeasmtmplzvknmcm.supabase.co';
   /* وجهة التحويل: نفس القيمة اللي في index.html */
@@ -580,7 +580,9 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
                 : '';
               return '<li class="ad-item"><div class="ad-item-head"><span class="ad-item-title">' + esc(r.name) + ' — ' + num(r.units) + ' وحدة</span>' + offerChip(r.status) + '</div>' +
                 '<div class="ad-meta">' + (r.phone ? '<a href="tel:+' + phoneDigits(r.phone) + '" style="color:inherit">' + esc(fmtPhone(r.phone)) + '</a>' : '—') +
-                ' · ' + esc(new Date(r.created_at).toLocaleString('ar-EG')) + '</div>' + acts + '</li>';
+                ' · ' + esc(new Date(r.created_at).toLocaleString('ar-EG')) + '</div>' +
+                (r.address ? '<div class="ad-meta">العنوان: ' + esc(r.address) + '</div>' : '') +
+                (Number(r.unit_price) > 0 ? '<div class="ad-meta">السعر: ' + money(r.unit_price) + ' للوحدة · الإجمالي ' + money(r.amount) + '</div>' : '') + acts + '</li>';
             }).join('') + '</ul>'
           : '<div class="ad-meta" style="margin-top:8px">مفيش حجوزات على العرض ده لسه.</div>';
         var actions = '<div class="ad-row" style="margin-top:10px">';
@@ -596,6 +598,12 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
                 return 'من ' + num(x.min) + ' وحدة ← ' + money(x.price);
               }).join(' · ') + '</div>'
             : '<div class="ad-meta">مفيش شرائح جملة (السعر الفردي بس)</div>') +
+          (Array.isArray(o.photo_urls) && o.photo_urls.length
+            ? '<div class="ad-photos">' + o.photo_urls.map(function (u) {
+                return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="صورة المنتج" loading="lazy"></a>';
+              }).join('') + '</div>'
+            : '') +
+          '<div class="ad-meta">الشحن: ' + (o.shipping === 'platform' ? 'عن طريق المنصة' : o.shipping === 'merchant' ? 'عن طريق التاجر' : 'مش محدد') + '</div>' +
           '<div class="ad-meta">آخر مدة للحجز: ' + (o.reserve_deadline ? esc(new Date(String(o.reserve_deadline) + 'T00:00:00').toLocaleDateString('ar-EG')) : '—') +
             ' · الاستلام بعد ' + num(o.lead_days) + ' يوم</div>' +
           '<div class="ad-meta">' + esc(o.contact_name || '') + ' · ' +

@@ -1453,6 +1453,10 @@ html.nd-settled .reveal {
 .nd-offer .nd-field{margin-bottom:12px}
 .nd-offer .nd-actions{margin-top:6px;gap:8px}
 .nd-offer .nd-btn-wide{width:100%}
+.nd-offer-group{margin-top:24px}
+.nd-offer-group .st-h3{margin:0 0 10px;font-family:var(--ds-font-display);font-size:16px;font-weight:600;color:var(--nd-ink)}
+.st-fee{margin-top:14px}
+.st-fee b{font-weight:600}
 .st-card.wide{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 16px;padding:20px 22px}
 .st-card.wide .st-card-ico{grid-column:1;grid-row:1/span 2}
 .st-card.wide h3{grid-column:2;grid-row:1}
@@ -1513,7 +1517,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 </noscript>
 
 </div>
-<script src="i18n.js?v=2027-01-02.3"></script>
+<script src="i18n.js?v=2027-01-02.4"></script>
 <script>window.__DATA__ = {"projects": [], "sectors": ["الأثاث والخشب", "النسيج والسجاد", "الأغذية والمحفوظات", "الجلود والأحذية", "الملابس والموضة", "الحرف اليدوية", "الأدوات المنزلية", "مستحضرات التجميل والعناية", "الصناعات المعدنية", "مواد البناء", "التعبئة والتغليف", "الإلكترونيات", "مستلزمات الأطفال", "الزراعة والمنتجات الزراعية", "الرياضة واللياقة"], "governorates": ["القاهرة", "الجيزة", "الإسكندرية", "دمياط", "الدقهلية", "الشرقية", "القليوبية", "كفر الشيخ", "الغربية", "المنوفية", "البحيرة", "الإسماعيلية", "بورسعيد", "السويس", "شمال سيناء", "جنوب سيناء", "الفيوم", "بني سويف", "المنيا", "أسيوط", "سوهاج", "قنا", "الأقصر", "أسوان", "البحر الأحمر", "الوادي الجديد", "مطروح"]};</script>
 <script>(function () {
     var D = window.__DATA__;
@@ -1607,7 +1611,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         cf: { name: '', phone: '', email: '', city: '' },
         ce: {},
         csent: false,
-        of: { product: '', merchant: '', qty: '', price: '', contact: '', phone: '', email: '', notes: '' },
+        of: { product: '', type: '', merchant: '', qty: '', price: '', bulkPrice: '', bulkMin: '', deadline: '', lead: '', contact: '', phone: '', email: '', notes: '' },
         oe: {},
         ofOpen: false,
         ofSent: false,
@@ -1762,10 +1766,36 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             '" value="' + esc(value) + '" placeholder="' + placeholder + '" aria-invalid="' + (invalid ? 'true' : 'false') + '">';
     }
 
+    function oSelect(id, key, value, placeholder, items) {
+        return '<select id="' + id + '" data-field="' + key + '">' +
+            '<option value="">' + placeholder + '</option>' +
+            items.map(function (it) {
+                return '<option value="' + esc(it) + '"' + (value === it ? ' selected' : '') + '>' + esc(sectorLabel(it)) + '</option>';
+            }).join('') + '</select>';
+    }
+
     function offerById(id) {
         var list = D.offers || [];
         for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
         return null;
+    }
+
+    /* آخر مدة للحجز على الكمية كلها */
+    function offerDeadlineLabel(o) {
+        if (!o.reserve_deadline) return '—';
+        var d = new Date(String(o.reserve_deadline) + 'T23:59:59');
+        var left = Math.ceil((d.getTime() - Date.now()) / 86400000);
+        if (!isFinite(left)) return '—';
+        if (left < 0) return t('offers.deadlinePast');
+        if (left === 0) return t('offers.deadlineToday');
+        return daysLeftLabel(left);
+    }
+
+    function offerPriceAt(o, units) {
+        var up = Number(o.unit_price) || 0;
+        var bp = Number(o.bulk_price) || 0;
+        var bm = Number(o.bulk_min_qty) || 0;
+        return (bm > 0 && bp > 0 && Number(units) >= bm) ? bp : up;
     }
 
     function reserveForm(o) {
@@ -1773,6 +1803,9 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         return '<div class="nd-form nd-offer-form">' +
             '<p class="nd-hint">' + t('offers.reserveHint', { p: esc(o.product_name) }) + '</p>' +
             oField('r-units', t('offers.units'), oInput('r-units', 'units', 'number', f.units, '1', f.errs.units), f.errs.units) +
+            '<p class="nd-hint" id="r-total">' + (Number(f.units) > 0
+                ? t('offers.appliedPrice', { p: money(offerPriceAt(o, f.units)), total: money(offerPriceAt(o, f.units) * Number(f.units)) })
+                : t('offers.appliedPriceEmpty')) + '</p>' +
             oField('r-name', t('offers.yourName'), oInput('r-name', 'name', 'text', f.name, t('reg.contactNamePh'), f.errs.name), f.errs.name) +
             oField('r-phone', t('offers.phone'), oInput('r-phone', 'phone', 'tel', f.phone, '01000000000', f.errs.phone), f.errs.phone) +
             '<div class="nd-actions">' +
@@ -1786,16 +1819,25 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
     function offerCard(o) {
         var qty = Number(o.quantity_available) || 0;
         var price = Number(o.unit_price) || 0;
+        var bulk = Number(o.bulk_price) || 0;
+        var bulkMin = Number(o.bulk_min_qty) || 0;
+        var lead = Number(o.lead_days) || 0;
         var open = !!(state.rf && state.rf.offerId === o.id);
         var done = state.rsDone && state.rsDone.offerId === o.id ? state.rsDone : null;
         return '<article class="st-card nd-offer">' +
-            ico('box') +
+            ico(sectorIcon(o.product_type)) +
             '<h3>' + esc(o.product_name) + '</h3>' +
             (o.merchant_name ? '<p class="nd-pcard-sub">' + esc(o.merchant_name) + '</p>' : '') +
             '<div class="nd-pstats">' +
             '<div class="nd-pstat"><b>' + money(price) + '</b><span>' + t('offers.unit') + '</span></div>' +
-            '<div class="nd-pstat"><b>' + num(qty) + '</b><span>' + t('offers.qty') + '</span></div>' +
+            '<div class="nd-pstat"><b>' + (bulk > 0 ? money(bulk) : '—') + '</b><span>' +
+                (bulk > 0 && bulkMin > 0 ? t('offers.bulkFrom', { n: num(bulkMin) }) : t('offers.bulkPrice')) + '</span></div>' +
             '</div>' +
+            '<div class="nd-pstats">' +
+            '<div class="nd-pstat"><b>' + num(qty) + '</b><span>' + t('offers.qty') + '</span></div>' +
+            '<div class="nd-pstat"><b>' + offerDeadlineLabel(o) + '</b><span>' + t('offers.deadline') + '</span></div>' +
+            '</div>' +
+            (lead > 0 ? '<p class="nd-muted">' + t('offers.lead', { v: days(lead) }) + '</p>' : '') +
             (o.notes ? '<p>' + esc(o.notes) + '</p>' : '') +
             (done
                 ? '<div class="nd-done" role="status"><div class="nd-done-title">' + t('offers.reserveDoneTitle') + '</div>' +
@@ -1812,9 +1854,18 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         return '<div class="nd-form" id="offerForm" style="margin-top:18px">' +
             '<h3 class="st-h2">' + t('offers.formTitle') + '</h3>' +
             oField('o-product', t('offers.fProduct'), oInput('o-product', 'product', 'text', f.product, t('offers.fProductPh'), e.product), e.product) +
+            oField('o-type', t('offers.fType'), oSelect('o-type', 'type', f.type, t('offers.fTypePh'), D.sectors), e.type) +
             '<div class="nd-grid2">' +
-            oField('o-qty', t('offers.fQty'), oInput('o-qty', 'qty', 'number', f.qty, '500', e.qty), e.qty) +
             oField('o-price', t('offers.fPrice'), oInput('o-price', 'price', 'number', f.price, '25', e.price), e.price) +
+            oField('o-qty', t('offers.fQty'), oInput('o-qty', 'qty', 'number', f.qty, '500', e.qty), e.qty) +
+            '</div>' +
+            '<div class="nd-grid2">' +
+            oField('o-bulkprice', t('offers.fBulkPrice'), oInput('o-bulkprice', 'bulkPrice', 'number', f.bulkPrice, '20', e.bulkPrice), e.bulkPrice) +
+            oField('o-bulkmin', t('offers.fBulkMin'), oInput('o-bulkmin', 'bulkMin', 'number', f.bulkMin, '100', e.bulkMin), e.bulkMin) +
+            '</div>' +
+            '<div class="nd-grid2">' +
+            oField('o-deadline', t('offers.fDeadline'), oInput('o-deadline', 'deadline', 'date', f.deadline, '', e.deadline), e.deadline) +
+            oField('o-lead', t('offers.fLead'), oInput('o-lead', 'lead', 'number', f.lead, '14', e.lead), e.lead) +
             '</div>' +
             '<div class="nd-grid2">' +
             oField('o-merchant', t('offers.fMerchant'), oInput('o-merchant', 'merchant', 'text', f.merchant, t('offers.fMerchantPh'), e.merchant), e.merchant) +
@@ -1835,19 +1886,33 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 
     function offersSection() {
         var list = D.offers || [];
+        var fee = '<div class="st-callout st-fee"><b>' + t('offers.fee') + '</b></div>';
+        var tail = '<div class="st-callout">' + t('offers.review') + '</div>' +
+            '<div class="nd-actions" style="margin-top:16px">' +
+            '<button type="button" class="nd-btn nd-btn-primary" data-offerform="1">' + t('offers.cta') + '</button>' +
+            '</div>';
+        var body;
+        if (state.ofSent) {
+            body = '<div class="nd-done" role="status"><div class="nd-done-title">' + t('offers.sentTitle') + '</div>' +
+                '<p class="nd-muted">' + t('offers.sentText') + '</p></div>' + fee;
+        } else if (!list.length) {
+            body = '<p class="st-p">' + t('offers.empty') + '</p>' + fee + tail;
+        } else {
+            /* العروض متقسّمة حسب نوع المنتج */
+            var buckets = {}, order = [];
+            list.forEach(function (o) {
+                var k = o.product_type || '';
+                if (!buckets[k]) { buckets[k] = []; order.push(k); }
+                buckets[k].push(o);
+            });
+            body = order.map(function (k) {
+                return '<div class="nd-offer-group">' +
+                    (k ? '<h3 class="st-h3">' + esc(sectorLabel(k)) + '</h3>' : '') +
+                    '<div class="st-cards st-3">' + buckets[k].map(offerCard).join('') + '</div></div>';
+            }).join('') + fee + tail;
+        }
         return group(t('offers.label'), t('offers.heading'),
-            '<p class="st-p">' + t('offers.intro') + '</p>' +
-            (state.ofSent
-                ? '<div class="nd-done" role="status"><div class="nd-done-title">' + t('offers.sentTitle') + '</div>' +
-                  '<p class="nd-muted">' + t('offers.sentText') + '</p></div>'
-                : (list.length
-                    ? '<div class="st-cards st-3">' + list.map(offerCard).join('') + '</div>'
-                    : '<p class="st-p">' + t('offers.empty') + '</p>') +
-                  '<div class="st-callout">' + t('offers.review') + '</div>' +
-                  '<div class="nd-actions" style="margin-top:16px">' +
-                  '<button type="button" class="nd-btn nd-btn-primary" data-offerform="1">' + t('offers.cta') + '</button>' +
-                  '</div>') +
-            offerFormBlock());
+            '<p class="st-p">' + t('offers.intro') + '</p>' + body + offerFormBlock());
     }
 
     function home() {
@@ -2125,7 +2190,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 
     /* ---------- data ---------- */
 
-    var APP_VERSION = '2027-01-02.3';
+    var APP_VERSION = '2027-01-02.4';
 
     var SB = { url: 'https://ypfeoeasmtmplzvknmcm.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwZmVvZWFzbXRtcGx6dmtubWNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NzE1NDYsImV4cCI6MjExNDE0NzU0Nn0.8bKaQ1A2n-Td3SWlN4FmaMzLbv7c-VD9bCU5BbwvyIk' };
 
@@ -3056,10 +3121,26 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
     function validateOffer(f) {
         var e = {};
         if (!String(f.product || '').trim()) e.product = t('val.offerProduct');
+        if (!String(f.type || '').trim()) e.type = t('val.offerType');
         var q = Number(f.qty);
         if (!String(f.qty || '').trim() || isNaN(q) || q < 1) e.qty = t('val.offerQty');
         var p = Number(f.price);
         if (!String(f.price || '').trim() || isNaN(p) || p <= 0) e.price = t('val.offerPrice');
+        var bp = String(f.bulkPrice || '').trim(), bm = String(f.bulkMin || '').trim();
+        if (bp) {
+            var bpn = Number(bp);
+            if (isNaN(bpn) || bpn <= 0) e.bulkPrice = t('val.offerBulkPrice');
+            else if (!isNaN(p) && p > 0 && bpn >= p) e.bulkPrice = t('val.offerBulkLower');
+            if (!bm) e.bulkMin = t('val.offerBulkMin');
+            else if (isNaN(Number(bm)) || Number(bm) < 1) e.bulkMin = t('val.offerBulkMin');
+            else if (!isNaN(q) && Number(bm) > q) e.bulkMin = t('val.offerBulkMinOver');
+        } else if (bm) {
+            e.bulkPrice = t('val.offerBulkPrice');
+        }
+        if (!String(f.deadline || '').trim()) e.deadline = t('val.offerDeadline');
+        else if (new Date(String(f.deadline) + 'T23:59:59').getTime() < Date.now()) e.deadline = t('val.offerDeadlinePast');
+        var lead = Number(f.lead);
+        if (!String(f.lead || '').trim() || isNaN(lead) || lead < 1) e.lead = t('val.offerLead');
         if (!String(f.contact || '').trim()) e.contact = t('val.contactName');
         var ph = String(f.phone || '').replace(/[\s-]/g, '');
         if (!ph) e.phone = t('val.phone');
@@ -3081,9 +3162,14 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             headers: sbHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }),
             body: JSON.stringify({
                 product_name: f.product.trim(),
+                product_type: String(f.type || '').trim(),
                 merchant_name: String(f.merchant || '').trim(),
                 quantity_available: Number(f.qty),
                 unit_price: Number(f.price),
+                bulk_price: String(f.bulkPrice || '').trim() ? Number(f.bulkPrice) : 0,
+                bulk_min_qty: String(f.bulkMin || '').trim() ? Number(f.bulkMin) : 0,
+                reserve_deadline: String(f.deadline || '').trim() || null,
+                lead_days: Number(f.lead),
                 contact_name: f.contact.trim(),
                 phone: phoneDigits(f.phone),
                 email: String(f.email || '').trim(),
@@ -3095,7 +3181,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             state.ofSending = false;
             state.ofOpen = false;
             state.ofSent = true;
-            state.of = { product: '', merchant: '', qty: '', price: '', contact: '', phone: '', email: '', notes: '' };
+            state.of = { product: '', type: '', merchant: '', qty: '', price: '', bulkPrice: '', bulkMin: '', deadline: '', lead: '', contact: '', phone: '', email: '', notes: '' };
             state.oe = {};
             render();
             revealDone();
@@ -3294,6 +3380,16 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         var fieldName = ev.target.getAttribute('data-field');
         store[fieldName] = ev.target.value;
         clearFieldError(ev.target, k);
+        if (k === 'r' && state.rf) {
+            var rof = offerById(state.rf.offerId);
+            var rel = document.getElementById('r-total');
+            if (rof && rel) {
+                var ru = Number(state.rf.units) || 0;
+                rel.textContent = ru > 0
+                    ? t('offers.appliedPrice', { p: money(offerPriceAt(rof, ru)), total: money(offerPriceAt(rof, ru) * ru) })
+                    : t('offers.appliedPriceEmpty');
+            }
+        }
         if (k === 'p' && fieldName === 'unitPrice') {
             var amountEl = document.getElementById('p-pay-amount');
             if (amountEl) {

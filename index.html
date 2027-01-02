@@ -16,7 +16,7 @@
 <meta name="color-scheme" content="light">
 <script>(function(){try{if(localStorage.getItem('sndaa_lang')==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr';}}catch(e){}})();</script>
 <title>صناعة عربية</title>
-<meta name="description" content="منصة بيع مسبق: صاحب المشروع بيجمع تمويل منتجه قبل التصنيع، والمساهم بيدفع تمن وحدات من منتج لسه ما اتصنعش، والمنصة بتحفظ الفلوس وتدير التنفيذ لحد التسليم.">
+<meta name="description" content="منصة بيع مسبق: صاحب المشروع بيجمع تمويل منتجه قبل التصنيع، والمشتري بيدفع تمن وحدات من منتج لسه ما اتصنعش، والمنصة بتدير التنفيذ لحد التسليم.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
 <link rel="canonical" href="https://sina3a-arabia.com/">
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
@@ -26,7 +26,7 @@
 <meta property="og:locale" content="ar_EG">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="صناعة عربية — منصة بيع مسبق">
-<meta property="og:description" content="منصة بيع مسبق: صاحب المشروع بيجمع تمويل منتجه قبل التصنيع، والمساهم بيدفع تمن وحدات من منتج لسه ما اتصنعش، والمنصة بتحفظ الفلوس وتدير التنفيذ لحد التسليم.">
+<meta property="og:description" content="منصة بيع مسبق: صاحب المشروع بيجمع تمويل منتجه قبل التصنيع، والمشتري بيدفع تمن وحدات من منتج لسه ما اتصنعش، والمنصة بتدير التنفيذ لحد التسليم.">
 <meta property="og:url" content="https://sina3a-arabia.com/">
 <meta property="og:image" content="https://sina3a-arabia.com/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="صناعة عربية — منصة بيع مسبق">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="صناعة عربية — منصة بيع مسبق">
-<meta name="twitter:description" content="منصة بيع مسبق: صاحب المشروع بيجمع تمويل منتجه قبل التصنيع، والمساهم بيدفع تمن وحدات من منتج لسه ما اتصنعش، والمنصة بتحفظ الفلوس وتدير التنفيذ لحد التسليم.">
+<meta name="twitter:description" content="منصة بيع مسبق: صاحب المشروع بيجمع تمويل منتجه قبل التصنيع، والمشتري بيدفع تمن وحدات من منتج لسه ما اتصنعش، والمنصة بتدير التنفيذ لحد التسليم.">
 <meta name="twitter:image" content="https://sina3a-arabia.com/og-image.png">
 <meta name="twitter:image:alt" content="صناعة عربية — منصة بيع مسبق">
 <script type="application/ld+json">
@@ -475,6 +475,20 @@ body {
 .nd-cform select,
 .nd-cform textarea {
     scroll-margin-block: 24px 96px;
+}
+
+/* iOS zooms the whole page in on focus when a field's text is under 16px, which is what makes the
+   page jump and pushes the field under the keyboard. 16px stops the zoom. */
+@media (max-width: 900px) {
+    .nd-form input,
+    .nd-form select,
+    .nd-form textarea,
+    .nd-cform input,
+    .nd-cform select,
+    .nd-cform textarea {
+        font-size: 16px;
+        scroll-margin-block: 24px 45vh;
+    }
 }
 
 .nd-form [aria-invalid='true'] {
@@ -1481,20 +1495,20 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             <a href="#/projects" data-i18n="nav.projects">المشاريع</a>
             <a href="#/how" data-i18n="nav.how">إزاي بتشتغل</a>
             <a class="nd-nav-cta" href="#/register-project" data-i18n="nav.register">سجّل مشروعك</a>
-            <a href="#/projects" data-i18n="nav.contribute">ساهم</a>
+            <a href="#/projects" data-i18n="nav.contribute">اشتري</a>
         </nav>
     </div>
     <main id="app"></main>
 <noscript>
     <div style="padding:24px;font-family:'Noto Sans Arabic',Arial,sans-serif;line-height:1.7">
         <h1 style="font-size:24px;margin:0 0 8px">صناعة عربية</h1>
-        <p style="margin:0 0 12px">منصة بيع مسبق — المساهم بيدفع لمنتج لسه ما اتصنعش، والمنصة بتتابع التنفيذ والتسليم لحد ما يوصله.</p>
+        <p style="margin:0 0 12px">منصة بيع مسبق — المشتري بيدفع لمنتج لسه ما اتصنعش، والمنصة بتتابع التنفيذ والتسليم لحد ما يوصله.</p>
         <p style="margin:0"><a href="#/">الرئيسية</a> · <a href="#/projects">المشاريع</a> · <a href="#/how">إزاي بتشتغل</a> · <a href="#/register-project">سجّل مشروعك</a></p>
     </div>
 </noscript>
 
 </div>
-<script src="i18n.js"></script>
+<script src="i18n.js?v=2027-01-02.1"></script>
 <script>window.__DATA__ = {"projects": [], "sectors": ["الأثاث والخشب", "النسيج والسجاد", "الأغذية والمحفوظات", "الجلود والأحذية", "الملابس والموضة", "الحرف اليدوية", "الأدوات المنزلية", "مستحضرات التجميل والعناية", "الصناعات المعدنية", "مواد البناء", "التعبئة والتغليف", "الإلكترونيات", "مستلزمات الأطفال", "الزراعة والمنتجات الزراعية", "الرياضة واللياقة"], "governorates": ["القاهرة", "الجيزة", "الإسكندرية", "دمياط", "الدقهلية", "الشرقية", "القليوبية", "كفر الشيخ", "الغربية", "المنوفية", "البحيرة", "الإسماعيلية", "بورسعيد", "السويس", "شمال سيناء", "جنوب سيناء", "الفيوم", "بني سويف", "المنيا", "أسيوط", "سوهاج", "قنا", "الأقصر", "أسوان", "البحر الأحمر", "الوادي الجديد", "مطروح"]};</script>
 <script>(function () {
     var D = window.__DATA__;
@@ -1921,7 +1935,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         if (!el || el.nodeType !== 1) return false;
         var tag = el.tagName;
         if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return false;
-        return !!(el.closest && el.closest('.nd-form'));
+        return !!(el.closest && el.closest('.nd-form, .nd-cform'));
     }
 
     /* Scroll only as far as needed to sit the element in the middle of what the keyboard leaves visible. */
@@ -1955,23 +1969,46 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         if (d) d.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
 
+    /* One guarded reveal per focus. The browser already scrolls the field itself when the keyboard
+       opens; scrolling again on every visualViewport event makes the two fight and the page jump. */
+    var revealTimer = null;
+    var lastRevealAt = 0;
+
+    function revealFocused(delay) {
+        if (revealTimer) clearTimeout(revealTimer);
+        revealTimer = setTimeout(function () {
+            revealTimer = null;
+            if (!isEditable(document.activeElement)) return;
+            lastRevealAt = Date.now();
+            keepFocusedInView();
+        }, delay);
+    }
+
     document.addEventListener('focusin', function (ev) {
         if (!isEditable(ev.target)) return;
-        setTimeout(keepFocusedInView, 320);
+        var el = ev.target;
+        revealFocused(320);
+        /* iOS finishes moving the keyboard late: one more pass after it has stopped. */
+        setTimeout(function () {
+            if (document.activeElement === el) revealFocused(0);
+        }, 700);
     });
 
     if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', function () {
-            if (keyboardOpen()) setTimeout(keepFocusedInView, 60);
+            if (keyboardOpen()) revealFocused(140);
         });
+        /* Ignore the scrolls our own reveal causes, and the ones the user makes while panning. */
         window.visualViewport.addEventListener('scroll', function () {
-            if (keyboardOpen()) keepFocusedInView();
+            if (!keyboardOpen()) return;
+            if (Date.now() - lastRevealAt < 600) return;
+            revealFocused(250);
         });
     }
 
     /* ---------- data ---------- */
 
-    var APP_VERSION = '2026-12-29.3';
+    var APP_VERSION = '2027-01-02.1';
 
     var SB = { url: 'https://ypfeoeasmtmplzvknmcm.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwZmVvZWFzbXRtcGx6dmtubWNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NzE1NDYsImV4cCI6MjExNDE0NzU0Nn0.8bKaQ1A2n-Td3SWlN4FmaMzLbv7c-VD9bCU5BbwvyIk' };
 
@@ -2324,7 +2361,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             contact_name: f.contactName.trim(),
             phone: phoneDigits(f.phone),
             email: f.email.trim(),
-            notes: (f.notes.trim() ? f.notes.trim() + '\n\n' : '') + (f.benefits.trim() ? 'فوايد المشاركة للمساهم: ' + f.benefits.trim() : ''),
+            notes: (f.notes.trim() ? f.notes.trim() + '\n\n' : '') + (f.benefits.trim() ? 'فوايد الشراء للمشتري: ' + f.benefits.trim() : ''),
             photo_urls: state.photos.filter(function (p) { return p.url; }).map(function (p) { return p.url; }),
             first_unit_amount: Number(f.unitPrice) || 0
         };
@@ -3161,19 +3198,19 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
    مفيش تعديل على التصميم أو المحتوى، بس وسوم الهيد. */
 (function () {
     var M = {
-        '/': { ar: { t: 'صناعة عربية — منصة بيع مسبق', d: 'منصة بيع مسبق: صاحب المشروع بيجمع تمويل منتجه قبل التصنيع، والمساهم بيدفع تمن وحدات من منتج لسه ما اتصنعش، والمنصة بتحفظ الفلوس وتدير التنفيذ لحد التسليم.' },
+        '/': { ar: { t: 'صناعة عربية — منصة بيع مسبق', d: 'منصة بيع مسبق: صاحب المشروع بيجمع تمويل منتجه قبل التصنيع، والمشتري بيدفع تمن وحدات من منتج لسه ما اتصنعش، والمنصة بتدير التنفيذ لحد التسليم.' },
                en: { t: 'Sina3a Arabia — Pre-order platform', d: 'Sina3a Arabia is a pre-order platform: a project owner raises the money for a product before manufacturing, contributors pay up front for units of a product that does not exist yet, and the platform holds the money and manages delivery.' } },
-        '/projects': { ar: { t: 'المشاريع المفتوحة — صناعة عربية', d: 'كل مشروع بيجمع مبلغ محدد في مدة محددة، والمساهم بياخد وحدات من المنتج. شوف المشاريع المفتوحة على صناعة عربية.' },
+        '/projects': { ar: { t: 'المشاريع المفتوحة — صناعة عربية', d: 'كل مشروع بيجمع مبلغ محدد في مدة محددة، والمشتري بياخد وحدات من المنتج. شوف المشاريع المفتوحة على صناعة عربية.' },
                        en: { t: 'Open projects — Sina3a Arabia', d: 'Every project raises a fixed amount in a fixed window, and contributors get units of the product. See the projects open now on Sina3a Arabia.' } },
-        '/how': { ar: { t: 'إزاي بتشتغل — صناعة عربية', d: 'من الدفع لحد التسليم: المساهم بيدفع تمن وحدات من منتج لسه ما اتصنعش، والمنصة بتحفظ الفلوس، بتراجع المشروع، وبتدير التنفيذ لحد التسليم.' },
+        '/how': { ar: { t: 'إزاي بتشتغل — صناعة عربية', d: 'من الدفع لحد التسليم: المشتري بيدفع تمن وحدات من منتج لسه ما اتصنعش، والمنصة بتراجع المشروع، وبتدير التنفيذ لحد التسليم.' },
                   en: { t: 'How it works — Sina3a Arabia', d: 'From payment to delivery: contributors pay for units of a product that is not made yet, and the platform holds the money, reviews the project and manages delivery.' } },
         '/register-project': { ar: { t: 'سجّل مشروعك — صناعة عربية', d: 'سجّل مشروعك على صناعة عربية: المنتج، والمبلغ اللي محتاجه، ومدة التجميع، ومدة التسليم. المنصة بتراجع الأرقام قبل النشر.' },
                                en: { t: 'Register your project — Sina3a Arabia', d: 'Register your project on Sina3a Arabia: the product, the amount you need, the collection window and the delivery date. The platform reviews the numbers before publishing.' } },
-        '/register-contributor': { ar: { t: 'اعمل حساب — صناعة عربية', d: 'اعمل حساب على صناعة عربية عشان تساهم في المشاريع وتتابع طلباتك.' },
+        '/register-contributor': { ar: { t: 'اعمل حساب — صناعة عربية', d: 'اعمل حساب على صناعة عربية عشان تشتري من المشاريع وتتابع طلباتك.' },
                                    en: { t: 'Create an account — Sina3a Arabia', d: 'Create a Sina3a Arabia account to contribute to projects and follow your orders.' } },
-        '/login': { ar: { t: 'دخول — صناعة عربية', d: 'ادخل على حسابك في صناعة عربية عشان تبعت مشروع أو تساهم.' },
+        '/login': { ar: { t: 'دخول — صناعة عربية', d: 'ادخل على حسابك في صناعة عربية عشان تبعت مشروع أو تشتري.' },
                     en: { t: 'Sign in — Sina3a Arabia', d: 'Sign in to your Sina3a Arabia account to submit a project or contribute.' } },
-        '/account': { ar: { t: 'حسابي — صناعة عربية', d: 'حسابك على صناعة عربية: مشاريعك ومساهماتك.' },
+        '/account': { ar: { t: 'حسابي — صناعة عربية', d: 'حسابك على صناعة عربية: مشاريعك ومشترياتك.' },
                       en: { t: 'My account — Sina3a Arabia', d: 'Your Sina3a Arabia account: your projects and your contributions.' } }
     };
     var DEF = M['/'];
@@ -3193,8 +3230,8 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             if (name) {
                 title = name + (L === 'en' ? ' — Sina3a Arabia' : ' — صناعة عربية');
                 desc = (L === 'en'
-                    ? 'Contribute to ' + name + ' on Sina3a Arabia: pay up front for units of the product before it is made, and the platform follows production through to delivery.'
-                    : 'ساهم في ' + name + ' على صناعة عربية: بتدفع تمن وحدات من المنتج قبل التصنيع، والمنصة بتتابع التنفيذ والتسليم لحد ما يوصلك.');
+                    ? 'Buy from ' + name + ' on Sina3a Arabia: pay up front for units of the product before it is made, and the platform follows production through to delivery.'
+                    : 'اشتري من ' + name + ' على صناعة عربية: بتدفع تمن وحدات من المنتج قبل التصنيع، والمنصة بتتابع التنفيذ والتسليم لحد ما يوصلك.');
             } else {
                 var pj = M['/projects'];
                 title = pj[L].t; desc = pj[L].d;

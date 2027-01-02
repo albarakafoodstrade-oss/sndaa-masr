@@ -128,7 +128,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
     <div class="ad-tabs" role="tablist">
       <button class="ad-tab" id="tabProjects" role="tab" aria-selected="true">المشاريع</button>
       <button class="ad-tab" id="tabSubs" role="tab" aria-selected="false">الطلبات الواردة<span class="ad-badge ad-hidden" id="subBadge">0</span></button>
-      <button class="ad-tab" id="tabContribs" role="tab" aria-selected="false">المساهمات</button>
+      <button class="ad-tab" id="tabContribs" role="tab" aria-selected="false">المشتريات</button>
       <button class="ad-tab" id="tabAccounts" role="tab" aria-selected="false">الحسابات</button>
     </div>
 
@@ -217,7 +217,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
 
     <section id="paneContribs" class="ad-hidden">
       <div class="ad-card">
-        <h2 class="ad-h2">المساهمات</h2>
+        <h2 class="ad-h2">المشتريات</h2>
         <div id="contribList" class="ad-meta">…</div>
       </div>
     </section>
@@ -526,7 +526,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
 
   function renderContributions() {
     var el = $('contribList');
-    if (!contributions.length) { el.innerHTML = '<div>مفيش مساهمات لسه.</div>'; return; }
+    if (!contributions.length) { el.innerHTML = '<div>مفيش مشتريات لسه.</div>'; return; }
     var order = { pledged: 0, confirmed: 1, rejected: 2, cancelled: 3 };
     var rows = contributions.slice().sort(function (a, b) {
       var d = (order[a.status] == null ? 9 : order[a.status]) - (order[b.status] == null ? 9 : order[b.status]);
@@ -535,7 +535,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
     });
     var pending = rows.filter(function (c) { return c.status === 'pledged'; }).length;
     var total = rows.reduce(function (a, c) { return a + Number(c.amount || 0); }, 0);
-    el.innerHTML = '<div class="ad-meta" style="margin-bottom:10px">' + num(rows.length) + ' مساهمة · ' +
+    el.innerHTML = '<div class="ad-meta" style="margin-bottom:10px">' + num(rows.length) + ' شراء · ' +
       num(pending) + ' في انتظار التأكيد · الإجمالي ' + money(total) + '</div>' +
       '<ul class="ad-list">' + rows.map(function (c) {
         var p = c.projects || {};
@@ -551,7 +551,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
         var actions = '';
         if (c.status === 'pledged') {
           actions = '<div class="ad-row" style="margin-top:10px">' +
-            '<button class="ad-btn ad-btn-sm ad-btn-primary" data-cf="' + c.id + '">أكّد المساهمة</button>' +
+            '<button class="ad-btn ad-btn-sm ad-btn-primary" data-cf="' + c.id + '">أكّد الشراء</button>' +
             '<button class="ad-btn ad-btn-sm ad-btn-danger" data-cr="' + c.id + '">ارفض</button>' +
             '</div>';
         } else if (c.status === 'confirmed') {
@@ -560,7 +560,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
             '</div>';
         }
         return '<li class="ad-item"><div class="ad-item-head"><span class="ad-item-title">' + esc(code) + ' · ' + esc(nm) + '</span>' + contribChip(c.status) + '</div>' +
-          '<div class="ad-meta">اسم المساهم: ' + esc(c.contributor_name || '—') + '</div>' +
+          '<div class="ad-meta">اسم المشتري: ' + esc(c.contributor_name || '—') + '</div>' +
           '<div class="ad-meta">الموبايل: ' + (c.phone ? '<a href="tel:+' + phoneDigits(c.phone) + '" style="color:inherit">' + esc(fmtPhone(c.phone)) + '</a>' : '—') + '</div>' +
           '<div class="ad-meta">' + num(c.units) + ' وحدة · ' + money(c.amount) + '</div>' +
           '<div class="ad-meta">إيميل الحساب: ' + esc(c.user_email || '—') + '</div>' +
@@ -631,23 +631,23 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
     var c = contribById(id);
     if (!c) return;
     var nm = (c.projects && c.projects.name) || 'المشروع';
-    var msg = 'تأكيد مساهمة ' + (c.contributor_name || '') + '؟' + '\n\n' +
-      'هتتضاف ' + num(c.units) + ' وحدة على ' + nm + '، وعدد المساهمين يزيد 1. الخطوة دي مش بترجع.';
+    var msg = 'تأكيد شراء ' + (c.contributor_name || '') + '؟' + '\n\n' +
+      'هتتضاف ' + num(c.units) + ' وحدة على ' + nm + '، وعدد المشترين يزيد 1. الخطوة دي مش بترجع.';
     if (!confirm(msg)) return;
     api('/rest/v1/rpc/confirm_contribution', { method: 'POST', body: { p_id: id } })
       .then(function () { return Promise.all([loadContributions(), loadProjects()]); })
-      .then(function () { alert('اتأكدت المساهمة، والمشروع اتحدّث.'); })
+      .then(function () { alert('اتأكد الشراء، والمشروع اتحدّث.'); })
       .catch(function (e) { alert('مش قادر أأكد: ' + (e.message || e)); });
   }
 
   function rejectContribution(id) {
     var c = contribById(id);
     if (!c) return;
-    var reason = prompt('سبب الرفض؟ (هيوصل للمساهم)');
+    var reason = prompt('سبب الرفض؟ (هيوصل للمشتري)');
     if (reason === null) return;
     api('/rest/v1/rpc/reject_contribution', { method: 'POST', body: { p_id: id, p_reason: reason } })
       .then(function () { return loadContributions(); })
-      .then(function () { alert('اترفضت المساهمة.'); })
+      .then(function () { alert('اترفض الشراء.'); })
       .catch(function (e) { alert('مش قادر أرفض: ' + (e.message || e)); });
   }
 
@@ -657,9 +657,9 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
     var p = c.projects || {};
     var nm = p.name || 'المشروع';
     var code = p.code ? ('#' + p.code) : '';
-    var subject = 'تأكيد مساهمتك في ' + nm;
+    var subject = 'تأكيد شرائك في ' + nm;
     var body = 'أهلاً ' + (c.contributor_name || '') + '،\n\n' +
-      'تم تأكيد مساهمتك في مشروع ' + nm + (code ? ' (' + code + ')' : '') + '.\n' +
+      'تم تأكيد شرائك في مشروع ' + nm + (code ? ' (' + code + ')' : '') + '.\n' +
       'عدد الوحدات: ' + c.units + '\n' +
       'المبلغ: ' + Number(c.amount || 0).toLocaleString('en-US') + ' جنيه\n\n' +
       'اللي بعده: بنبدأ تنفيذ المشروع، وهنبلغك بموعد التسليم أول ما يبقى جاهز. لو عندك أي استفسار رد على الإيميل ده.';
@@ -675,7 +675,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
         var subs = submissions.filter(function (s) { return s.user_id === a.id; }).length;
         var cons = contributions.filter(function (c) { return c.user_id === a.id; }).length;
         return '<li class="ad-item"><div class="ad-item-head"><span class="ad-item-title">' + esc(a.name || a.email || a.id) + '</span>' +
-          '<span class="ad-chip ad-chip-draft">' + num(subs) + ' طلب · ' + num(cons) + ' مساهمة</span></div>' +
+          '<span class="ad-chip ad-chip-draft">' + num(subs) + ' طلب · ' + num(cons) + ' شراء</span></div>' +
           '<div class="ad-meta">' + esc(a.email || '') + '</div>' +
           '<div class="ad-meta">' + esc(new Date(a.created_at).toLocaleString('ar-EG')) + '</div></li>';
       }).join('') + '</ul>';
@@ -968,7 +968,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
     if (!p) return;
     var n = contributionsOf(id);
     if (n > 0) {
-      var hide = confirm('المشروع ده عليه ' + num(n) + ' مساهمة، ومينفعش يتحذف عشان سجل المساهمين ميتلغيش.\n\nتحب أخفيه بدل الحذف؟ هيرجع مسودة ويختفي من الموقع، والمساهمات تفضل زي ما هي.');
+      var hide = confirm('المشروع ده عليه ' + num(n) + ' شراء، ومينفعش يتحذف عشان سجل المشترين ميتلغيش.\n\nتحب أخفيه بدل الحذف؟ هيرجع مسودة ويختفي من الموقع، والمشتريات تفضل زي ما هي.');
       if (!hide) return;
       api('/rest/v1/projects?id=eq.' + id, { method: 'PATCH', body: { status: 'draft', updated_at: new Date().toISOString() }, headers: { 'Prefer': 'return=minimal' } })
         .then(function () { alert('اتخفي. المشروع بقى مسودة ومش ظاهر على الموقع.'); if (editing === id) resetForm(); return loadProjects(); })

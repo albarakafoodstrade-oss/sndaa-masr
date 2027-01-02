@@ -255,7 +255,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '2027-01-02.6';
+  var APP_VERSION = '2027-01-02.7';
 
   var SB_URL = 'https://ypfeoeasmtmplzvknmcm.supabase.co';
   /* وجهة التحويل: نفس القيمة اللي في index.html */
@@ -590,8 +590,12 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
         actions += '<button class="ad-btn ad-btn-sm ad-btn-danger" data-odel="' + o.id + '">احذف</button></div>';
         return '<li class="ad-item"><div class="ad-item-head"><span class="ad-item-title">' + esc(o.product_name) + '</span>' + offerChip(o.status) + '</div>' +
           '<div class="ad-meta">' + esc(o.product_type || 'بدون نوع') + ' · ' + esc(o.merchant_name || 'بدون اسم مصنع') + '</div>' +
-          '<div class="ad-meta">الكمية ' + num(o.quantity_available) + ' · فردي ' + money(o.unit_price) +
-            (Number(o.bulk_price) > 0 ? ' · كميات ' + money(o.bulk_price) + ' من ' + num(o.bulk_min_qty) + ' وحدة' : '') + '</div>' +
+          '<div class="ad-meta">الكمية ' + num(o.quantity_available) + ' · فردي ' + money(o.unit_price) + '</div>' +
+          (Array.isArray(o.price_tiers) && o.price_tiers.length
+            ? '<div class="ad-meta">شرائح الجملة: ' + o.price_tiers.map(function (x) {
+                return 'من ' + num(x.min) + ' وحدة ← ' + money(x.price);
+              }).join(' · ') + '</div>'
+            : '<div class="ad-meta">مفيش شرائح جملة (السعر الفردي بس)</div>') +
           '<div class="ad-meta">آخر مدة للحجز: ' + (o.reserve_deadline ? esc(new Date(String(o.reserve_deadline) + 'T00:00:00').toLocaleDateString('ar-EG')) : '—') +
             ' · الاستلام بعد ' + num(o.lead_days) + ' يوم</div>' +
           '<div class="ad-meta">' + esc(o.contact_name || '') + ' · ' +

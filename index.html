@@ -1508,7 +1508,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 </noscript>
 
 </div>
-<script src="i18n.js?v=2027-01-02.1"></script>
+<script src="i18n.js?v=2027-01-02.2"></script>
 <script>window.__DATA__ = {"projects": [], "sectors": ["الأثاث والخشب", "النسيج والسجاد", "الأغذية والمحفوظات", "الجلود والأحذية", "الملابس والموضة", "الحرف اليدوية", "الأدوات المنزلية", "مستحضرات التجميل والعناية", "الصناعات المعدنية", "مواد البناء", "التعبئة والتغليف", "الإلكترونيات", "مستلزمات الأطفال", "الزراعة والمنتجات الزراعية", "الرياضة واللياقة"], "governorates": ["القاهرة", "الجيزة", "الإسكندرية", "دمياط", "الدقهلية", "الشرقية", "القليوبية", "كفر الشيخ", "الغربية", "المنوفية", "البحيرة", "الإسماعيلية", "بورسعيد", "السويس", "شمال سيناء", "جنوب سيناء", "الفيوم", "بني سويف", "المنيا", "أسيوط", "سوهاج", "قنا", "الأقصر", "أسوان", "البحر الأحمر", "الوادي الجديد", "مطروح"]};</script>
 <script>(function () {
     var D = window.__DATA__;
@@ -2008,7 +2008,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 
     /* ---------- data ---------- */
 
-    var APP_VERSION = '2027-01-02.1';
+    var APP_VERSION = '2027-01-02.2';
 
     var SB = { url: 'https://ypfeoeasmtmplzvknmcm.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwZmVvZWFzbXRtcGx6dmtubWNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NzE1NDYsImV4cCI6MjExNDE0NzU0Nn0.8bKaQ1A2n-Td3SWlN4FmaMzLbv7c-VD9bCU5BbwvyIk' };
 
@@ -2278,15 +2278,18 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
     function uploadPhoto(file) {
         var stamp = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
         return authToken().then(function (tok) {
+        /* كل صورة بتتحفظ في فولدر صاحب الحساب نفسه: سياسة التخزين بتمنع أي حد يكتب بره فولدره. */
+        var uid = uidFromToken(tok);
+        if (!uid) throw new Error(t('auth.sessionExpired'));
         return compressImage(file).then(function (c) {
             var body, type, path;
             if (c) {
-                body = c.blob; type = c.type; path = 'project-photos/sub-' + stamp + '.jpg';
+                body = c.blob; type = c.type; path = 'project-photos/' + uid + '/sub-' + stamp + '.jpg';
             } else {
                 if (file.size > 8 * 1024 * 1024) throw new Error(t('photo.tooBig'));
                 if (!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(file.type)) throw new Error(t('photo.badType'));
                 var ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-                body = file; type = file.type; path = 'project-photos/sub-' + stamp + '.' + ext;
+                body = file; type = file.type; path = 'project-photos/' + uid + '/sub-' + stamp + '.' + ext;
             }
             return fetch(SB.url + '/storage/v1/object/' + path, {
                 method: 'POST',

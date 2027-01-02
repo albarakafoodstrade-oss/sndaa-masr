@@ -1517,7 +1517,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 </noscript>
 
 </div>
-<script src="i18n.js?v=2027-01-02.5"></script>
+<script src="i18n.js?v=2027-01-02.6"></script>
 <script>window.__DATA__ = {"projects": [], "sectors": ["الأثاث والخشب", "النسيج والسجاد", "الأغذية والمحفوظات", "الجلود والأحذية", "الملابس والموضة", "الحرف اليدوية", "الأدوات المنزلية", "مستحضرات التجميل والعناية", "الصناعات المعدنية", "مواد البناء", "التعبئة والتغليف", "الإلكترونيات", "مستلزمات الأطفال", "الزراعة والمنتجات الزراعية", "الرياضة واللياقة"], "governorates": ["القاهرة", "الجيزة", "الإسكندرية", "دمياط", "الدقهلية", "الشرقية", "القليوبية", "كفر الشيخ", "الغربية", "المنوفية", "البحيرة", "الإسماعيلية", "بورسعيد", "السويس", "شمال سيناء", "جنوب سيناء", "الفيوم", "بني سويف", "المنيا", "أسيوط", "سوهاج", "قنا", "الأقصر", "أسوان", "البحر الأحمر", "الوادي الجديد", "مطروح"]};</script>
 <script>(function () {
     var D = window.__DATA__;
@@ -2037,7 +2037,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             group(t('project.back.label'), t('project.back.heading'), '<a class="st-pill-link" href="#/projects">' + t('act.allProjects') + '</a>');
     }
 
-    window.__VIEWS__ = { offerById: offerById, fmtPhone: fmtPhone, telHref: telHref, waHref: waHref, phoneDigits: phoneDigits, transferBlock: transferBlock, TRANSFER: TRANSFER, home: home, projects: projects, projectPage: projectPage, header: header, group: group, facts: facts, steps: steps, cards: cards, ico: ico, esc: esc, money: money, num: num, days: days, daysLeftLabel: daysLeftLabel, raisedOf: raisedOf, state: state, D: D, t: t, LOC: LOC, sectorLabel: sectorLabel, govLabel: govLabel };
+    window.__VIEWS__ = { offerById: offerById, offerPriceAt: offerPriceAt, fmtPhone: fmtPhone, telHref: telHref, waHref: waHref, phoneDigits: phoneDigits, transferBlock: transferBlock, TRANSFER: TRANSFER, home: home, projects: projects, projectPage: projectPage, header: header, group: group, facts: facts, steps: steps, cards: cards, ico: ico, esc: esc, money: money, num: num, days: days, daysLeftLabel: daysLeftLabel, raisedOf: raisedOf, state: state, D: D, t: t, LOC: LOC, sectorLabel: sectorLabel, govLabel: govLabel };
 })();
 
 (function () {
@@ -2045,7 +2045,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
     var D = V.D, state = V.state, esc = V.esc, money = V.money, num = V.num;
     var header = V.header, group = V.group, facts = V.facts, steps = V.steps, cards = V.cards, ico = V.ico, days = V.days;
     var fmtPhone = V.fmtPhone, telHref = V.telHref, phoneDigits = V.phoneDigits, transferBlock = V.transferBlock;
-    var offerById = V.offerById;
+    var offerById = V.offerById, offerPriceAt = V.offerPriceAt;
     var t = V.t, LOC = V.LOC, sectorLabel = V.sectorLabel, govLabel = V.govLabel;
 
     function field(id, label, hint, error, control) {
@@ -2190,7 +2190,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 
     /* ---------- data ---------- */
 
-    var APP_VERSION = '2027-01-02.5';
+    var APP_VERSION = '2027-01-02.6';
 
     var SB = { url: 'https://ypfeoeasmtmplzvknmcm.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwZmVvZWFzbXRtcGx6dmtubWNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NzE1NDYsImV4cCI6MjExNDE0NzU0Nn0.8bKaQ1A2n-Td3SWlN4FmaMzLbv7c-VD9bCU5BbwvyIk' };
 

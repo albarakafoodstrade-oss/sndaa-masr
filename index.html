@@ -1528,7 +1528,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 </noscript>
 
 </div>
-<script src="i18n.js?v=2027-01-02.8"></script>
+<script src="i18n.js?v=2027-01-02.9"></script>
 <script>window.__DATA__ = {"projects": [], "sectors": ["الأثاث والخشب", "النسيج والسجاد", "الأغذية والمحفوظات", "الجلود والأحذية", "الملابس والموضة", "الحرف اليدوية", "الأدوات المنزلية", "مستحضرات التجميل والعناية", "الصناعات المعدنية", "مواد البناء", "التعبئة والتغليف", "الإلكترونيات", "مستلزمات الأطفال", "الزراعة والمنتجات الزراعية", "الرياضة واللياقة"], "governorates": ["القاهرة", "الجيزة", "الإسكندرية", "دمياط", "الدقهلية", "الشرقية", "القليوبية", "كفر الشيخ", "الغربية", "المنوفية", "البحيرة", "الإسماعيلية", "بورسعيد", "السويس", "شمال سيناء", "جنوب سيناء", "الفيوم", "بني سويف", "المنيا", "أسيوط", "سوهاج", "قنا", "الأقصر", "أسوان", "البحر الأحمر", "الوادي الجديد", "مطروح"]};</script>
 <script>(function () {
     var D = window.__DATA__;
@@ -1785,6 +1785,10 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             }).join('') + '</select>';
     }
 
+    function signedIn() {
+        return !!(window.__AUTH__ && window.__AUTH__.session);
+    }
+
     function offerThumbsHtml() {
         return (state.of.photos || []).map(function (ph, i) {
             return '<div class="nd-thumb">' +
@@ -1926,10 +1930,16 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
                 '<option value="platform"' + (f.shipping === 'platform' ? ' selected' : '') + '>' + t('offers.shipPlatform') + '</option>' +
                 '</select>', e.shipping) +
             oField('o-photos', t('offers.fPhotos'),
-                '<label class="nd-pick" for="o-photos"><span class="nd-pick-btn">' + t('offers.fPhotosBtn') + '</span>' +
-                '<input id="o-photos" class="nd-pick-input" type="file" accept="image/*" multiple data-offerphotos="1"></label>' +
-                '<div class="nd-hint">' + t('offers.fPhotosHint') + '</div>' +
-                '<div class="nd-thumbs" id="o-thumbs">' + offerThumbsHtml() + '</div>') +
+                (signedIn()
+                    ? '<label class="nd-pick" for="o-photos"><span class="nd-pick-btn">' + t('offers.fPhotosBtn') + '</span>' +
+                      '<input id="o-photos" class="nd-pick-input" type="file" accept="image/*" multiple data-offerphotos="1"></label>' +
+                      '<div class="nd-hint">' + t('offers.fPhotosHint') + '</div>' +
+                      '<div class="nd-thumbs" id="o-thumbs">' + offerThumbsHtml() + '</div>'
+                    : '<div class="nd-hint">' + t('offers.photosLogin') + '</div>' +
+                      '<div class="nd-actions" style="margin-top:8px">' +
+                      '<a class="nd-btn nd-btn-sm" href="#/login" data-authmode="up">' + t('offers.photosSignup') + '</a>' +
+                      '<a class="nd-btn nd-btn-sm" href="#/login">' + t('offers.photosSignin') + '</a>' +
+                      '</div>')) +
             '<div class="nd-grid2">' +
             oField('o-deadline', t('offers.fDeadline'), oInput('o-deadline', 'deadline', 'date', f.deadline, '', e.deadline), e.deadline) +
             oField('o-lead', t('offers.fLead'), oInput('o-lead', 'lead', 'number', f.lead, '14', e.lead), e.lead) +
@@ -2260,7 +2270,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 
     /* ---------- data ---------- */
 
-    var APP_VERSION = '2027-01-02.8';
+    var APP_VERSION = '2027-01-02.9';
 
     var SB = { url: 'https://ypfeoeasmtmplzvknmcm.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwZmVvZWFzbXRtcGx6dmtubWNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NzE1NDYsImV4cCI6MjExNDE0NzU0Nn0.8bKaQ1A2n-Td3SWlN4FmaMzLbv7c-VD9bCU5BbwvyIk' };
 
@@ -3143,22 +3153,26 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 
     function uploadOfferPhoto(file) {
         var stamp = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-        return compressImage(file).then(function (c) {
-            var body, type, ext;
-            if (c) { body = c.blob; type = c.type; ext = 'jpg'; }
-            else {
-                if (file.size > 6 * 1024 * 1024) throw new Error(t('photo.tooBig'));
-                if (!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(file.type)) throw new Error(t('photo.badType'));
-                body = file; type = file.type; ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-            }
-            var path = stamp + '-' + Math.random().toString(36).slice(2, 6) + '.' + ext;
-            return fetch(SB.url + '/storage/v1/object/offer-photos/' + path, {
-                method: 'POST',
-                headers: { 'apikey': SB.key, 'Authorization': 'Bearer ' + SB.key, 'Content-Type': type },
-                body: body
-            }).then(function (r) {
-                if (!r.ok) return r.text().then(function (x) { throw new Error(t('offers.photoFailed')); });
-                return SB.url + '/storage/v1/object/public/offer-photos/' + path;
+        return authToken().then(function (tok) {
+            var uid = uidFromToken(tok);
+            if (!uid) throw new Error(t('auth.sessionExpired'));
+            return compressImage(file).then(function (c) {
+                var body, type, ext;
+                if (c) { body = c.blob; type = c.type; ext = 'jpg'; }
+                else {
+                    if (file.size > 6 * 1024 * 1024) throw new Error(t('photo.tooBig'));
+                    if (!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(file.type)) throw new Error(t('photo.badType'));
+                    body = file; type = file.type; ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+                }
+                var path = uid + '/' + stamp + '-' + Math.random().toString(36).slice(2, 6) + '.' + ext;
+                return fetch(SB.url + '/storage/v1/object/offer-photos/' + path, {
+                    method: 'POST',
+                    headers: { 'apikey': SB.key, 'Authorization': 'Bearer ' + tok, 'Content-Type': type },
+                    body: body
+                }).then(function (r) {
+                    if (!r.ok) return r.text().then(function (x) { throw new Error(t('offers.photoFailed')); });
+                    return SB.url + '/storage/v1/object/public/offer-photos/' + path;
+                });
             });
         });
     }
@@ -3535,6 +3549,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             return;
         }
         if (ev.target && ev.target.getAttribute && ev.target.getAttribute('data-offerphotos')) {
+            if (!signedIn()) { state.ofError = t('offers.photosLogin'); render(); return; }
             var ofiles = Array.prototype.slice.call(ev.target.files || []);
             ev.target.value = '';
             if (!ofiles.length) return;

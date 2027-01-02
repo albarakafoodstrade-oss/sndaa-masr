@@ -1448,6 +1448,11 @@ html.nd-settled .reveal {
 .st-card h3{margin:0;font-family:var(--ds-font-display);font-size:15.5px;line-height:1.65;font-weight:600;color:var(--nd-ink)}
 .st-card p{margin:0;font-size:13.5px;line-height:1.95;color:var(--nd-ink2)}
 .st-card .st-num{position:absolute;top:13px;inset-inline-end:15px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;border:1px solid var(--nd-line);background:var(--ds-page);font-family:var(--ds-font-display);font-size:12.5px;font-weight:600;color:#a8752f;display:flex;align-items:center;justify-content:center}
+.nd-offer .nd-pstats{margin-top:6px;padding-top:10px}
+.nd-offer .nd-form{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.nd-offer .nd-field{margin-bottom:12px}
+.nd-offer .nd-actions{margin-top:6px;gap:8px}
+.nd-offer .nd-btn-wide{width:100%}
 .st-card.wide{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 16px;padding:20px 22px}
 .st-card.wide .st-card-ico{grid-column:1;grid-row:1/span 2}
 .st-card.wide h3{grid-column:2;grid-row:1}
@@ -1508,7 +1513,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 </noscript>
 
 </div>
-<script src="i18n.js?v=2027-01-02.2"></script>
+<script src="i18n.js?v=2027-01-02.3"></script>
 <script>window.__DATA__ = {"projects": [], "sectors": ["الأثاث والخشب", "النسيج والسجاد", "الأغذية والمحفوظات", "الجلود والأحذية", "الملابس والموضة", "الحرف اليدوية", "الأدوات المنزلية", "مستحضرات التجميل والعناية", "الصناعات المعدنية", "مواد البناء", "التعبئة والتغليف", "الإلكترونيات", "مستلزمات الأطفال", "الزراعة والمنتجات الزراعية", "الرياضة واللياقة"], "governorates": ["القاهرة", "الجيزة", "الإسكندرية", "دمياط", "الدقهلية", "الشرقية", "القليوبية", "كفر الشيخ", "الغربية", "المنوفية", "البحيرة", "الإسماعيلية", "بورسعيد", "السويس", "شمال سيناء", "جنوب سيناء", "الفيوم", "بني سويف", "المنيا", "أسيوط", "سوهاج", "قنا", "الأقصر", "أسوان", "البحر الأحمر", "الوادي الجديد", "مطروح"]};</script>
 <script>(function () {
     var D = window.__DATA__;
@@ -1601,7 +1606,15 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         psent: false,
         cf: { name: '', phone: '', email: '', city: '' },
         ce: {},
-        csent: false
+        csent: false,
+        of: { product: '', merchant: '', qty: '', price: '', contact: '', phone: '', email: '', notes: '' },
+        oe: {},
+        ofOpen: false,
+        ofSent: false,
+        ofSending: false,
+        ofError: '',
+        rf: null,
+        rsDone: null
     };
 
     function header(title, fact, intro) {
@@ -1735,6 +1748,108 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             '<a class="nd-btn" href="#/projects">' + t('act.contribute') + '</a></div>';
     }
 
+    /* ---------- قسم المصانع والتجار: عروض بالجملة ---------- */
+
+    function oField(id, label, control, error, hint) {
+        return '<div class="nd-field"><label class="nd-label" for="' + id + '">' + label + '</label>' + control +
+            (hint && !error ? '<div class="nd-hint">' + hint + '</div>' : '') +
+            (error ? '<div class="nd-error" role="alert">' + error + '</div>' : '') + '</div>';
+    }
+
+    function oInput(id, key, type, value, placeholder, invalid) {
+        var mode = type === 'number' ? 'numeric' : type === 'tel' ? 'tel' : type === 'email' ? 'email' : 'text';
+        return '<input id="' + id + '" data-field="' + key + '" type="' + type + '" inputmode="' + mode +
+            '" value="' + esc(value) + '" placeholder="' + placeholder + '" aria-invalid="' + (invalid ? 'true' : 'false') + '">';
+    }
+
+    function offerById(id) {
+        var list = D.offers || [];
+        for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+        return null;
+    }
+
+    function reserveForm(o) {
+        var f = state.rf;
+        return '<div class="nd-form nd-offer-form">' +
+            '<p class="nd-hint">' + t('offers.reserveHint', { p: esc(o.product_name) }) + '</p>' +
+            oField('r-units', t('offers.units'), oInput('r-units', 'units', 'number', f.units, '1', f.errs.units), f.errs.units) +
+            oField('r-name', t('offers.yourName'), oInput('r-name', 'name', 'text', f.name, t('reg.contactNamePh'), f.errs.name), f.errs.name) +
+            oField('r-phone', t('offers.phone'), oInput('r-phone', 'phone', 'tel', f.phone, '01000000000', f.errs.phone), f.errs.phone) +
+            '<div class="nd-actions">' +
+            '<button type="button" class="nd-btn nd-btn-primary" data-resubmit="1">' + (f.busy ? t('offers.sending') : t('offers.reserveSubmit')) + '</button>' +
+            '<button type="button" class="nd-btn" data-rescancel="1">' + t('offers.cancel') + '</button>' +
+            '</div>' +
+            (f.error ? '<div class="nd-error" role="alert">' + esc(f.error) + '</div>' : '') +
+            '</div>';
+    }
+
+    function offerCard(o) {
+        var qty = Number(o.quantity_available) || 0;
+        var price = Number(o.unit_price) || 0;
+        var open = !!(state.rf && state.rf.offerId === o.id);
+        var done = state.rsDone && state.rsDone.offerId === o.id ? state.rsDone : null;
+        return '<article class="st-card nd-offer">' +
+            ico('box') +
+            '<h3>' + esc(o.product_name) + '</h3>' +
+            (o.merchant_name ? '<p class="nd-pcard-sub">' + esc(o.merchant_name) + '</p>' : '') +
+            '<div class="nd-pstats">' +
+            '<div class="nd-pstat"><b>' + money(price) + '</b><span>' + t('offers.unit') + '</span></div>' +
+            '<div class="nd-pstat"><b>' + num(qty) + '</b><span>' + t('offers.qty') + '</span></div>' +
+            '</div>' +
+            (o.notes ? '<p>' + esc(o.notes) + '</p>' : '') +
+            (done
+                ? '<div class="nd-done" role="status"><div class="nd-done-title">' + t('offers.reserveDoneTitle') + '</div>' +
+                  '<p class="nd-muted">' + t('offers.reserveDoneText', { n: num(done.units), p: esc(o.product_name) }) + '</p></div>'
+                : open
+                    ? reserveForm(o)
+                    : '<button type="button" class="nd-btn nd-btn-primary nd-btn-wide" data-reserve="' + esc(o.id) + '">' + t('offers.reserve') + '</button>') +
+            '</article>';
+    }
+
+    function offerFormBlock() {
+        if (!state.ofOpen) return '';
+        var f = state.of, e = state.oe;
+        return '<div class="nd-form" id="offerForm" style="margin-top:18px">' +
+            '<h3 class="st-h2">' + t('offers.formTitle') + '</h3>' +
+            oField('o-product', t('offers.fProduct'), oInput('o-product', 'product', 'text', f.product, t('offers.fProductPh'), e.product), e.product) +
+            '<div class="nd-grid2">' +
+            oField('o-qty', t('offers.fQty'), oInput('o-qty', 'qty', 'number', f.qty, '500', e.qty), e.qty) +
+            oField('o-price', t('offers.fPrice'), oInput('o-price', 'price', 'number', f.price, '25', e.price), e.price) +
+            '</div>' +
+            '<div class="nd-grid2">' +
+            oField('o-merchant', t('offers.fMerchant'), oInput('o-merchant', 'merchant', 'text', f.merchant, t('offers.fMerchantPh'), e.merchant), e.merchant) +
+            oField('o-contact', t('offers.fContact'), oInput('o-contact', 'contact', 'text', f.contact, t('reg.contactNamePh'), e.contact), e.contact) +
+            '</div>' +
+            '<div class="nd-grid2">' +
+            oField('o-phone', t('offers.fPhone'), oInput('o-phone', 'phone', 'tel', f.phone, '01000000000', e.phone), e.phone) +
+            oField('o-email', t('offers.fEmail'), oInput('o-email', 'email', 'email', f.email, 'name@example.com', e.email), e.email) +
+            '</div>' +
+            oField('o-notes', t('offers.fNotes'), '<textarea id="o-notes" data-field="notes" placeholder="' + t('offers.fNotesPh') + '">' + esc(f.notes) + '</textarea>') +
+            '<div class="nd-actions">' +
+            '<button type="button" class="nd-btn nd-btn-primary" data-offersubmit="1">' + (state.ofSending ? t('offers.sending') : t('offers.fSubmit')) + '</button>' +
+            '<button type="button" class="nd-btn" data-offercancel="1">' + t('offers.cancel') + '</button>' +
+            '</div>' +
+            (state.ofError ? '<div class="nd-error" role="alert">' + esc(state.ofError) + '</div>' : '') +
+            '</div>';
+    }
+
+    function offersSection() {
+        var list = D.offers || [];
+        return group(t('offers.label'), t('offers.heading'),
+            '<p class="st-p">' + t('offers.intro') + '</p>' +
+            (state.ofSent
+                ? '<div class="nd-done" role="status"><div class="nd-done-title">' + t('offers.sentTitle') + '</div>' +
+                  '<p class="nd-muted">' + t('offers.sentText') + '</p></div>'
+                : (list.length
+                    ? '<div class="st-cards st-3">' + list.map(offerCard).join('') + '</div>'
+                    : '<p class="st-p">' + t('offers.empty') + '</p>') +
+                  '<div class="st-callout">' + t('offers.review') + '</div>' +
+                  '<div class="nd-actions" style="margin-top:16px">' +
+                  '<button type="button" class="nd-btn nd-btn-primary" data-offerform="1">' + t('offers.cta') + '</button>' +
+                  '</div>') +
+            offerFormBlock());
+    }
+
     function home() {
         return hero(t('home.title'), t('home.tagline'), actions()) +
             group(t('home.goals.label'), t('home.goals.heading'), cards([
@@ -1757,7 +1872,8 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
                     '<p style="margin-top:16px"><a class="st-pill-link" href="#/projects">' + t('act.allProjects') + '</a></p>')
                 : group(t('home.empty.label'), t('home.empty.heading'),
                     '<p class="st-p">' + t('home.empty.text') + '</p>' +
-                    '<p><a class="st-pill-link" href="#/register-project">' + t('act.register') + '</a></p>'));
+                    '<p><a class="st-pill-link" href="#/register-project">' + t('act.register') + '</a></p>')) +
+            offersSection();
     }
 
     function projects() {
@@ -1856,7 +1972,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             group(t('project.back.label'), t('project.back.heading'), '<a class="st-pill-link" href="#/projects">' + t('act.allProjects') + '</a>');
     }
 
-    window.__VIEWS__ = { fmtPhone: fmtPhone, telHref: telHref, waHref: waHref, phoneDigits: phoneDigits, transferBlock: transferBlock, TRANSFER: TRANSFER, home: home, projects: projects, projectPage: projectPage, header: header, group: group, facts: facts, steps: steps, cards: cards, ico: ico, esc: esc, money: money, num: num, days: days, daysLeftLabel: daysLeftLabel, raisedOf: raisedOf, state: state, D: D, t: t, LOC: LOC, sectorLabel: sectorLabel, govLabel: govLabel };
+    window.__VIEWS__ = { offerById: offerById, fmtPhone: fmtPhone, telHref: telHref, waHref: waHref, phoneDigits: phoneDigits, transferBlock: transferBlock, TRANSFER: TRANSFER, home: home, projects: projects, projectPage: projectPage, header: header, group: group, facts: facts, steps: steps, cards: cards, ico: ico, esc: esc, money: money, num: num, days: days, daysLeftLabel: daysLeftLabel, raisedOf: raisedOf, state: state, D: D, t: t, LOC: LOC, sectorLabel: sectorLabel, govLabel: govLabel };
 })();
 
 (function () {
@@ -1864,6 +1980,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
     var D = V.D, state = V.state, esc = V.esc, money = V.money, num = V.num;
     var header = V.header, group = V.group, facts = V.facts, steps = V.steps, cards = V.cards, ico = V.ico, days = V.days;
     var fmtPhone = V.fmtPhone, telHref = V.telHref, phoneDigits = V.phoneDigits, transferBlock = V.transferBlock;
+    var offerById = V.offerById;
     var t = V.t, LOC = V.LOC, sectorLabel = V.sectorLabel, govLabel = V.govLabel;
 
     function field(id, label, hint, error, control) {
@@ -1903,8 +2020,8 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
     /* Clear one field's error in place. No re-render: the input keeps focus, the caret and the scroll. */
     function clearFieldError(el, k) {
         var key = el.getAttribute('data-field');
-        var errs = k === 'p' ? state.pe : state.ce;
-        if (!key || !errs[key]) return;
+        var errs = k === 'p' ? state.pe : k === 'c' ? state.ce : k === 'o' ? state.oe : (state.rf ? state.rf.errs : null);
+        if (!errs || !key || !errs[key]) return;
         delete errs[key];
         el.setAttribute('aria-invalid', 'false');
         var box = fieldBox(el);
@@ -1953,11 +2070,11 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         centreInVisibleBand(el);
     }
 
-    function focusFirstInvalid(k) {
-        var errs = k === 'p' ? state.pe : state.ce;
-        var keys = Object.keys(errs);
+    function focusFirstInvalid(k, scope) {
+        var errs = k === 'p' ? state.pe : k === 'c' ? state.ce : k === 'o' ? state.oe : (state.rf ? state.rf.errs : {});
+        var keys = Object.keys(errs || {});
         if (!keys.length) return;
-        var el = document.querySelector('.nd-form [data-field="' + keys[0] + '"]');
+        var el = document.querySelector((scope || '.nd-form') + ' [data-field="' + keys[0] + '"]');
         if (!el) return;
         try { el.focus({ preventScroll: true }); } catch (err) { el.focus(); }
         centreInVisibleBand(el);
@@ -2008,7 +2125,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
 
     /* ---------- data ---------- */
 
-    var APP_VERSION = '2027-01-02.2';
+    var APP_VERSION = '2027-01-02.3';
 
     var SB = { url: 'https://ypfeoeasmtmplzvknmcm.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwZmVvZWFzbXRtcGx6dmtubWNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NzE1NDYsImV4cCI6MjExNDE0NzU0Nn0.8bKaQ1A2n-Td3SWlN4FmaMzLbv7c-VD9bCU5BbwvyIk' };
 
@@ -2221,6 +2338,17 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (rows) {
                 D.projects = (rows || []).map(mapRow);
+                render();
+            })
+            .catch(function () {});
+    }
+
+    /* عروض المصانع والتجار: الزاير يشوف بس اللي الإدارة وافقت عليه (RLS كمان بتمنع غير كده). */
+    function loadOffers() {
+        return fetch(SB.url + '/rest/v1/merchant_offers?select=*&status=eq.published&order=created_at.desc', { headers: sbHeaders() })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (rows) {
+                D.offers = rows || [];
                 render();
             })
             .catch(function () {});
@@ -2923,6 +3051,113 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         });
     }
 
+    /* ---------- قسم المصانع والتجار: رفع عرض وحجز كمية ---------- */
+
+    function validateOffer(f) {
+        var e = {};
+        if (!String(f.product || '').trim()) e.product = t('val.offerProduct');
+        var q = Number(f.qty);
+        if (!String(f.qty || '').trim() || isNaN(q) || q < 1) e.qty = t('val.offerQty');
+        var p = Number(f.price);
+        if (!String(f.price || '').trim() || isNaN(p) || p <= 0) e.price = t('val.offerPrice');
+        if (!String(f.contact || '').trim()) e.contact = t('val.contactName');
+        var ph = String(f.phone || '').replace(/[\s-]/g, '');
+        if (!ph) e.phone = t('val.phone');
+        else if (!/^01[0125][0-9]{8}$/.test(ph)) e.phone = t('val.phoneFormat');
+        if (String(f.email || '').trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(f.email).trim())) e.email = t('val.email');
+        return e;
+    }
+
+    function submitOffer() {
+        if (state.ofSending) return;
+        var f = state.of;
+        state.oe = validateOffer(f);
+        if (Object.keys(state.oe).length) { render(); focusFirstInvalid('o', '#offerForm'); return; }
+        state.ofSending = true;
+        state.ofError = '';
+        render();
+        fetch(SB.url + '/rest/v1/merchant_offers', {
+            method: 'POST',
+            headers: sbHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }),
+            body: JSON.stringify({
+                product_name: f.product.trim(),
+                merchant_name: String(f.merchant || '').trim(),
+                quantity_available: Number(f.qty),
+                unit_price: Number(f.price),
+                contact_name: f.contact.trim(),
+                phone: phoneDigits(f.phone),
+                email: String(f.email || '').trim(),
+                notes: String(f.notes || '').trim()
+            })
+        }).then(function (r) {
+            if (!r.ok) throw new Error(t('offers.sendFailed'));
+            __gaEvent('merchant_offer', { product: f.product.trim(), quantity: Number(f.qty) });
+            state.ofSending = false;
+            state.ofOpen = false;
+            state.ofSent = true;
+            state.of = { product: '', merchant: '', qty: '', price: '', contact: '', phone: '', email: '', notes: '' };
+            state.oe = {};
+            render();
+            revealDone();
+        }).catch(function (e) {
+            state.ofSending = false;
+            state.ofError = (e && e.message) || t('offers.sendFailed');
+            render();
+        });
+    }
+
+    function openReserveForm(id) {
+        state.rf = { offerId: id, units: '1', name: '', phone: '', errs: {}, error: '', busy: false };
+        state.rsDone = null;
+        render();
+        var el = document.getElementById('r-units');
+        if (el) { try { el.focus({ preventScroll: true }); } catch (err) { el.focus(); } }
+    }
+
+    function submitReservation() {
+        var f = state.rf;
+        if (!f || f.busy) return;
+        var o = offerById(f.offerId);
+        if (!o) return;
+        var errs = {};
+        var units = Number(f.units);
+        var available = Number(o.quantity_available) || 0;
+        if (!String(f.units || '').trim() || isNaN(units) || units < 1) errs.units = t('val.contribUnits');
+        else if (available && units > available) errs.units = t('val.reserveOver', { n: num(available) });
+        if (String(f.name || '').trim().length < 2) errs.name = t('val.name');
+        var ph = String(f.phone || '').replace(/[\s-]/g, '');
+        if (!ph) errs.phone = t('val.phone');
+        else if (!/^01[0125][0-9]{8}$/.test(ph)) errs.phone = t('val.phoneFormat');
+        f.errs = errs;
+        if (Object.keys(errs).length) { render(); focusFirstInvalid('r', '.nd-offer-form'); return; }
+        f.busy = true;
+        f.error = '';
+        render();
+        fetch(SB.url + '/rest/v1/offer_reservations', {
+            method: 'POST',
+            headers: sbHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }),
+            body: JSON.stringify({
+                offer_id: f.offerId,
+                units: units,
+                name: f.name.trim(),
+                phone: phoneDigits(f.phone)
+            })
+        }).then(function (r) {
+            if (!r.ok) throw new Error(t('offers.sendFailed'));
+            __gaEvent('offer_reservation', { offer_id: f.offerId, units: units });
+            state.rsDone = { offerId: f.offerId, units: units };
+            state.rf = null;
+            render();
+            revealDone();
+        }).catch(function (e) {
+            if (state.rf) {
+                state.rf.busy = false;
+                state.rf.error = (e && e.message) || t('offers.sendFailed');
+                render();
+            }
+        });
+    }
+
     var routes = { '/': V.home, '/projects': V.projects, '/register-project': registerProject, '/register-contributor': loginPage, '/login': loginPage, '/account': accountPage, '/how': how };
 
     function currentRoute() {
@@ -3040,6 +3275,8 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         var id = target.id || '';
         if (id.indexOf('p-') === 0) return 'p';
         if (id.indexOf('c-') === 0) return 'c';
+        if (id.indexOf('o-') === 0) return 'o';
+        if (id.indexOf('r-') === 0) return 'r';
         return null;
     }
 
@@ -3053,7 +3290,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         }
         var k = formKey(ev.target);
         if (!k) return;
-        var store = k === 'p' ? state.pf : state.cf;
+        var store = k === 'p' ? state.pf : k === 'c' ? state.cf : k === 'o' ? state.of : (state.rf || {});
         var fieldName = ev.target.getAttribute('data-field');
         store[fieldName] = ev.target.value;
         clearFieldError(ev.target, k);
@@ -3092,7 +3329,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
         }
         var k = formKey(ev.target);
         if (!k) return;
-        var store = k === 'p' ? state.pf : state.cf;
+        var store = k === 'p' ? state.pf : k === 'c' ? state.cf : k === 'o' ? state.of : (state.rf || {});
         store[ev.target.getAttribute('data-field')] = ev.target.value;
         clearFieldError(ev.target, k);
     });
@@ -3129,7 +3366,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             render();
             return;
         }
-        var tgt = ev.target.closest ? ev.target.closest('[data-units],[data-join],[data-csubmit],[data-ccancel],[data-submit],[data-auth]') : null;
+        var tgt = ev.target.closest ? ev.target.closest('[data-units],[data-join],[data-csubmit],[data-ccancel],[data-submit],[data-auth],[data-offerform],[data-offercancel],[data-offersubmit],[data-reserve],[data-rescancel],[data-resubmit]') : null;
         if (!tgt) return;
         if (tgt.hasAttribute('data-units')) {
             state.unitsBy[state.pid] = tgt.getAttribute('data-units');
@@ -3155,6 +3392,28 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
             state.csent = Object.keys(state.ce).length === 0;
             render();
             if (state.csent) revealDone(); else focusFirstInvalid('c');
+        } else if (tgt.hasAttribute('data-offerform')) {
+            state.ofOpen = true;
+            state.ofSent = false;
+            state.oe = {};
+            state.ofError = '';
+            render();
+            var op = document.getElementById('o-product');
+            if (op) { try { op.focus({ preventScroll: true }); } catch (e1) { op.focus(); } }
+        } else if (tgt.hasAttribute('data-offercancel')) {
+            state.ofOpen = false;
+            state.oe = {};
+            state.ofError = '';
+            render();
+        } else if (tgt.hasAttribute('data-offersubmit')) {
+            submitOffer();
+        } else if (tgt.hasAttribute('data-reserve')) {
+            openReserveForm(tgt.getAttribute('data-reserve'));
+        } else if (tgt.hasAttribute('data-rescancel')) {
+            state.rf = null;
+            render();
+        } else if (tgt.hasAttribute('data-resubmit')) {
+            submitReservation();
         }
     });
 
@@ -3189,6 +3448,7 @@ html[dir='ltr'] .nd-form input[type='number'],html[dir='ltr'] .nd-form input[typ
     setInterval(checkForUpdate, 300000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) checkForUpdate(); });
     loadPublished();
+    loadOffers();
 
     setTimeout(function () {
         document.documentElement.classList.add('nd-settled');

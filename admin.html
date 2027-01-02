@@ -129,6 +129,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
       <button class="ad-tab" id="tabProjects" role="tab" aria-selected="true">المشاريع</button>
       <button class="ad-tab" id="tabSubs" role="tab" aria-selected="false">الطلبات الواردة<span class="ad-badge ad-hidden" id="subBadge">0</span></button>
       <button class="ad-tab" id="tabContribs" role="tab" aria-selected="false">المشتريات</button>
+      <button class="ad-tab" id="tabOffers" role="tab" aria-selected="false">عروض المصانع والتجار<span class="ad-badge ad-hidden" id="offerBadge">0</span></button>
       <button class="ad-tab" id="tabAccounts" role="tab" aria-selected="false">الحسابات</button>
     </div>
 
@@ -222,6 +223,14 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
       </div>
     </section>
 
+    <section id="paneOffers" class="ad-hidden">
+      <div class="ad-card">
+        <h2 class="ad-h2">عروض المصانع والتجار</h2>
+        <div class="ad-meta" style="margin-bottom:10px">العرض بيظهر على الموقع بعد الموافقة بس. الحجوزات اللي جاية من الزوار بتظهر تحت كل عرض.</div>
+        <div id="offerList" class="ad-meta">…</div>
+      </div>
+    </section>
+
     <section id="paneAccounts" class="ad-hidden">
       <div class="ad-card">
         <h2 class="ad-h2">الحسابات المسجلة</h2>
@@ -246,7 +255,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '2026-12-29.3';
+  var APP_VERSION = '2027-01-02.3';
 
   var SB_URL = 'https://ypfeoeasmtmplzvknmcm.supabase.co';
   /* وجهة التحويل: نفس القيمة اللي في index.html */
@@ -265,6 +274,8 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
   var formPhotos = [];
   var contributions = [];
   var accounts = [];
+  var offers = [];
+  var reservations = [];
   var editing = null;
 
   function $(id) { return document.getElementById(id); }
@@ -480,7 +491,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
 
   /* ---------- data ---------- */
   function loadAll() {
-    return Promise.all([loadProjects(), loadSubmissions(), loadContributions(), loadAccounts()]).catch(function (e) {
+    return Promise.all([loadProjects(), loadSubmissions(), loadContributions(), loadAccounts(), loadOffers(), loadReservations()]).catch(function (e) {
       $('projectList').innerHTML = '<div class="ad-error">مش قادر أجيب البيانات: ' + esc(e.message) + '</div>';
     });
   }
@@ -511,6 +522,127 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
       accounts = rows || [];
       renderAccounts();
     });
+  }
+
+  /* ---------- عروض المصانع والتجار ---------- */
+  function loadOffers() {
+    return api('/rest/v1/merchant_offers?select=*&order=created_at.desc').then(function (rows) {
+      offers = rows || [];
+      renderOffers();
+    });
+  }
+
+  function loadReservations() {
+    return api('/rest/v1/offer_reservations?select=*&order=created_at.desc').then(function (rows) {
+      reservations = rows || [];
+      renderOffers();
+    });
+  }
+
+  function offerChip(s) {
+    if (s === 'published') return '<span class="ad-chip">منشور</span>';
+    if (s === 'pending') return '<span class="ad-chip ad-chip-new">في انتظار المراجعة</span>';
+    if (s === 'rejected') return '<span class="ad-chip ad-chip-rejected">مرفوض</span>';
+    if (s === 'confirmed') return '<span class="ad-chip">مؤكد</span>';
+    if (s === 'cancelled') return '<span class="ad-chip ad-chip-rejected">ملغي</span>';
+    return '<span class="ad-chip ad-chip-draft">' + esc(s) + '</span>';
+  }
+
+  function renderOffers() {
+    var el = $('offerList');
+    if (!el) return;
+    var pending = offers.filter(function (o) { return o.status === 'pending'; }).length;
+    var badge = $('offerBadge');
+    if (badge) {
+      if (pending) { badge.textContent = String(pending); badge.classList.remove('ad-hidden'); }
+      else badge.classList.add('ad-hidden');
+    }
+    if (!offers.length) { el.innerHTML = '<div>مفيش عروض من المصانع والتجار لسه.</div>'; return; }
+    var order = { pending: 0, published: 1, rejected: 2 };
+    var rows = offers.slice().sort(function (a, b) {
+      var d = (order[a.status] == null ? 9 : order[a.status]) - (order[b.status] == null ? 9 : order[b.status]);
+      if (d) return d;
+      return new Date(b.created_at) - new Date(a.created_at);
+    });
+    el.innerHTML = '<div class="ad-meta" style="margin-bottom:10px">' + num(rows.length) + ' عرض · ' + num(pending) + ' في انتظار المراجعة</div>' +
+      '<ul class="ad-list">' + rows.map(function (o) {
+        var mine = reservations.filter(function (r) { return r.offer_id === o.id; });
+        var reserved = mine.filter(function (r) { return r.status !== 'cancelled'; })
+          .reduce(function (a, r) { return a + Number(r.units || 0); }, 0);
+        var resHtml = mine.length
+          ? '<div class="ad-meta" style="margin-top:8px"><b>الحجوزات (' + num(mine.length) + ' — ' + num(reserved) + ' وحدة):</b></div>' +
+            '<ul class="ad-list" style="margin-top:4px">' + mine.map(function (r) {
+              var acts = r.status === 'pending'
+                ? '<div class="ad-row" style="margin-top:6px">' +
+                  '<button class="ad-btn ad-btn-sm ad-btn-primary" data-rok="' + r.id + '">أكّد الحجز</button>' +
+                  '<button class="ad-btn ad-btn-sm ad-btn-danger" data-rno="' + r.id + '">ألغي الحجز</button>' +
+                  '</div>'
+                : '';
+              return '<li class="ad-item"><div class="ad-item-head"><span class="ad-item-title">' + esc(r.name) + ' — ' + num(r.units) + ' وحدة</span>' + offerChip(r.status) + '</div>' +
+                '<div class="ad-meta">' + (r.phone ? '<a href="tel:+' + phoneDigits(r.phone) + '" style="color:inherit">' + esc(fmtPhone(r.phone)) + '</a>' : '—') +
+                ' · ' + esc(new Date(r.created_at).toLocaleString('ar-EG')) + '</div>' + acts + '</li>';
+            }).join('') + '</ul>'
+          : '<div class="ad-meta" style="margin-top:8px">مفيش حجوزات على العرض ده لسه.</div>';
+        var actions = '<div class="ad-row" style="margin-top:10px">';
+        if (o.status !== 'published') actions += '<button class="ad-btn ad-btn-sm ad-btn-primary" data-oappr="' + o.id + '">وافق وانشر</button>';
+        if (o.status !== 'rejected') actions += '<button class="ad-btn ad-btn-sm ad-btn-danger" data-orej="' + o.id + '">ارفض</button>';
+        if (o.status === 'published') actions += '<button class="ad-btn ad-btn-sm" data-ohide="' + o.id + '">إلغاء النشر</button>';
+        actions += '<button class="ad-btn ad-btn-sm ad-btn-danger" data-odel="' + o.id + '">احذف</button></div>';
+        return '<li class="ad-item"><div class="ad-item-head"><span class="ad-item-title">' + esc(o.product_name) + '</span>' + offerChip(o.status) + '</div>' +
+          '<div class="ad-meta">' + esc(o.merchant_name || 'بدون اسم مصنع') + ' · الكمية ' + num(o.quantity_available) + ' · الوحدة ' + money(o.unit_price) + '</div>' +
+          '<div class="ad-meta">' + esc(o.contact_name || '') + ' · ' +
+            (o.phone ? '<a href="tel:+' + phoneDigits(o.phone) + '" style="color:inherit">' + esc(fmtPhone(o.phone)) + '</a>' : '—') +
+            (o.email ? ' · ' + esc(o.email) : '') + '</div>' +
+          (o.notes ? '<div class="ad-meta" style="margin-top:6px">' + esc(o.notes) + '</div>' : '') +
+          (o.reject_reason ? '<div class="ad-meta">سبب الرفض: ' + esc(o.reject_reason) + '</div>' : '') +
+          '<div class="ad-meta" style="margin-top:8px">' + esc(new Date(o.created_at).toLocaleString('ar-EG')) + '</div>' +
+          actions + resHtml + '</li>';
+      }).join('') + '</ul>';
+    Array.prototype.forEach.call(el.querySelectorAll('[data-oappr]'), function (b) {
+      b.onclick = function () { setOfferStatus(b.getAttribute('data-oappr'), 'published'); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-orej]'), function (b) {
+      b.onclick = function () { rejectOffer(b.getAttribute('data-orej')); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-ohide]'), function (b) {
+      b.onclick = function () { setOfferStatus(b.getAttribute('data-ohide'), 'pending'); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-odel]'), function (b) {
+      b.onclick = function () { deleteOffer(b.getAttribute('data-odel')); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-rok]'), function (b) {
+      b.onclick = function () { setReservationStatus(b.getAttribute('data-rok'), 'confirmed'); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-rno]'), function (b) {
+      b.onclick = function () { setReservationStatus(b.getAttribute('data-rno'), 'cancelled'); };
+    });
+  }
+
+  function setOfferStatus(id, status, reason) {
+    var body = { status: status };
+    if (reason != null) body.reject_reason = reason;
+    api('/rest/v1/merchant_offers?id=eq.' + encodeURIComponent(id), {
+      method: 'PATCH', headers: { 'Prefer': 'return=minimal' }, body: body
+    }).then(loadOffers).catch(function (e) { alert('مش اتحفظ: ' + e.message); });
+  }
+
+  function rejectOffer(id) {
+    var reason = prompt('سبب الرفض (بيتسجل عندك بس، مش بيتبعت للمتقدم):', '');
+    if (reason == null) return;
+    setOfferStatus(id, 'rejected', reason);
+  }
+
+  function deleteOffer(id) {
+    if (!confirm('تحذف العرض ده؟ الحجوزات اللي عليه هتتحذف معاه.')) return;
+    api('/rest/v1/merchant_offers?id=eq.' + encodeURIComponent(id), {
+      method: 'DELETE', headers: { 'Prefer': 'return=minimal' }
+    }).then(function () { loadOffers(); loadReservations(); }).catch(function (e) { alert('مش اتحذف: ' + e.message); });
+  }
+
+  function setReservationStatus(id, status) {
+    api('/rest/v1/offer_reservations?id=eq.' + encodeURIComponent(id), {
+      method: 'PATCH', headers: { 'Prefer': 'return=minimal' }, body: { status: status }
+    }).then(loadReservations).catch(function (e) { alert('مش اتحفظ: ' + e.message); });
   }
 
   function contribChip(s) {
@@ -1071,7 +1203,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
   }
 
   /* ---------- tabs ---------- */
-  var TABS = ['projects', 'subs', 'contribs', 'accounts'];
+  var TABS = ['projects', 'subs', 'contribs', 'offers', 'accounts'];
   function switchTab(which) {
     TABS.forEach(function (t) {
       var btn = $('tab' + t.charAt(0).toUpperCase() + t.slice(1));
@@ -1128,6 +1260,7 @@ body{font-family:var(--ds-font-text);font-size:15px;line-height:26px;direction:r
   $('tabProjects').addEventListener('click', function () { switchTab('projects'); });
   $('tabSubs').addEventListener('click', function () { switchTab('subs'); });
   $('tabContribs').addEventListener('click', function () { switchTab('contribs'); });
+  $('tabOffers').addEventListener('click', function () { switchTab('offers'); });
   $('tabAccounts').addEventListener('click', function () { switchTab('accounts'); });
 
   $('forgotLink').addEventListener('click', function (ev) {
